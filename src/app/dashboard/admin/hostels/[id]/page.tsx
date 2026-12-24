@@ -3,6 +3,7 @@ import { Building2Icon } from 'lucide-react'
 import { ManagerHostelRooms } from '@/components/dashboard/manager-hostel-rooms'
 import { ButtonLink } from '@/components/shared/button-link'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { getAdminUsers } from '@/service/adminService'
 import { getHostelById, getHostelRooms } from '@/service/hostelService'
 
 export const dynamic = 'force-dynamic'
@@ -13,9 +14,10 @@ export default async function AdminHostelRoomsPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const [hostelRes, roomsRes] = await Promise.all([
+  const [hostelRes, roomsRes, managersRes] = await Promise.all([
     getHostelById(id),
     getHostelRooms(id),
+    getAdminUsers({ role: 'MANAGER', status: 'ACTIVE', limit: 50 }),
   ])
 
   if (!hostelRes.success || !hostelRes.data) {
@@ -33,5 +35,11 @@ export default async function AdminHostelRoomsPage({
     )
   }
 
-  return <ManagerHostelRooms hostel={hostelRes.data} rooms={roomsRes.data ?? []} />
+  return (
+    <ManagerHostelRooms
+      hostel={hostelRes.data}
+      rooms={roomsRes.data ?? []}
+      managers={managersRes.data ?? []}
+    />
+  )
 }

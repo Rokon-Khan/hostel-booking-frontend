@@ -42,7 +42,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { formatTaka, genderLabel } from '@/lib/format'
-import type { Hostel, Room, Seat } from '@/lib/types'
+import type { Hostel, Room, Seat, User } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import {
   addRoom,
@@ -190,9 +190,11 @@ function RoomFormDialog({
 export function ManagerHostelRooms({
   hostel,
   rooms,
+  managers,
 }: {
   hostel: Hostel
   rooms: Room[]
+  managers?: User[]
 }) {
   const router = useRouter()
   const [hostelFormOpen, setHostelFormOpen] = React.useState(false)
@@ -388,7 +390,7 @@ export function ManagerHostelRooms({
         </div>
       )}
 
-      <HostelFormDialog open={hostelFormOpen} onOpenChange={setHostelFormOpen} hostel={hostel} onSuccess={() => router.refresh()} />
+      <HostelFormDialog open={hostelFormOpen} onOpenChange={setHostelFormOpen} hostel={hostel} managers={managers} onSuccess={() => router.refresh()} />
       <RoomFormDialog open={roomFormOpen} onOpenChange={setRoomFormOpen} hostelId={hostel.id} room={editingRoom} onSuccess={() => router.refresh()} />
 
       <AlertDialog open={!!deleteRoomTarget} onOpenChange={(o) => !o && setDeleteRoomTarget(null)}>

@@ -1,4 +1,5 @@
 import { ManagerHostelsClient } from '@/components/dashboard/manager-hostels-client'
+import { getAdminUsers } from '@/service/adminService'
 import { getAdminHostels } from '@/service/hostelService'
 
 export const dynamic = 'force-dynamic'
@@ -20,25 +21,29 @@ export default async function AdminHostelsPage({
   const dateTo = typeof sp.dateTo === 'string' ? sp.dateTo : undefined
   const page = Number(sp.page) > 0 ? Number(sp.page) : 1
 
-  const res = await getAdminHostels({
-    search,
-    city,
-    gender,
-    isPublished,
-    dateFrom,
-    dateTo,
-    page,
-    limit: 9,
-  })
+  const [res, managersRes] = await Promise.all([
+    getAdminHostels({
+      search,
+      city,
+      gender,
+      isPublished,
+      dateFrom,
+      dateTo,
+      page,
+      limit: 9,
+    }),
+    getAdminUsers({ role: 'MANAGER', status: 'ACTIVE', limit: 50 }),
+  ])
 
   return (
     <ManagerHostelsClient
       hostels={res.data ?? []}
       meta={res.meta ?? { page, limit: 9, total: 0, totalPages: 1, hasPrevPage: false, hasNextPage: false }}
+      managers={managersRes.data ?? []}
       basePath="/dashboard/admin/hostels"
       eyebrow="Admin dashboard"
       title="All hostels"
-      description="Manage every hostel across all managers — edit details, upload cover photos, manage rooms & seats, and publish or remove listings."
+      description="Manage every hostel across all managers — assign managers, edit details, upload cover photos, manage rooms & seats, and publish or remove listings."
     />
   )
 }

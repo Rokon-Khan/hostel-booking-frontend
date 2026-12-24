@@ -29,7 +29,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { amenityOptions, cityOptions } from '@/lib/format'
-import type { Gender, Hostel } from '@/lib/types'
+import type { Gender, Hostel, User } from '@/lib/types'
 import { createHostel, updateHostel } from '@/service/hostelService'
 
 const cityItems = cityOptions.map((city) => ({ value: city, label: city }))
@@ -38,11 +38,13 @@ export function HostelFormDialog({
   open,
   onOpenChange,
   hostel,
+  managers,
   onSuccess,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   hostel?: Hostel | null
+  managers?: User[]
   onSuccess?: () => void
 }) {
   const [name, setName] = React.useState('')
@@ -53,6 +55,7 @@ export function HostelFormDialog({
   const [genderType, setGenderType] = React.useState<Gender>('MALE')
   const [amenities, setAmenities] = React.useState<string[]>([])
   const [isPublished, setIsPublished] = React.useState(false)
+  const [managerId, setManagerId] = React.useState<string>('')
   const [imageFile, setImageFile] = React.useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null)
   const [errors, setErrors] = React.useState<Record<string, string>>({})
@@ -75,6 +78,7 @@ export function HostelFormDialog({
       setGenderType(hostel.genderType)
       setAmenities(hostel.amenities)
       setIsPublished(hostel.isPublished)
+      setManagerId(hostel.managerId ?? '')
     } else {
       setName('')
       setDescription('')
@@ -84,6 +88,7 @@ export function HostelFormDialog({
       setGenderType('MALE')
       setAmenities([])
       setIsPublished(false)
+      setManagerId(managers?.[0]?.id ?? '')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, hostel])
@@ -131,6 +136,7 @@ export function HostelFormDialog({
     formData.append('genderType', genderType)
     formData.append('amenities', JSON.stringify(amenities))
     formData.append('isPublished', String(isPublished))
+    if (managers && managerId) formData.append('managerId', managerId)
     if (imageFile) formData.append('image', imageFile)
 
     setSaving(true)
@@ -253,6 +259,36 @@ export function HostelFormDialog({
                 </ToggleGroup>
               </Field>
             </div>
+
+            {managers && managers.length > 0 && (
+              <Field>
+                <FieldLabel htmlFor="hostel-manager">Assigned manager</FieldLabel>
+                <Select
+                  items={managers.map((m) => ({
+                    value: m.id,
+                    label: `${m.fullName} (${m.email})`,
+                  }))}
+                  value={managerId || null}
+                  onValueChange={(v) => setManagerId(v ?? '')}
+                >
+                  <SelectTrigger id="hostel-manager" className="h-10 w-full rounded-xl">
+                    <SelectValue placeholder="Select a manager" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {managers.map((m) => (
+                        <SelectItem key={m.id} value={m.id}>
+                          {m.fullName} ({m.email})
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                <FieldDescription>
+                  This manager receives and approves seat applications for this hostel.
+                </FieldDescription>
+              </Field>
+            )}
 
             <FieldSet data-invalid={!!errors.amenities || undefined}>
               <FieldLegend variant="label">Amenities</FieldLegend>
