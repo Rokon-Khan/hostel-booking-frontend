@@ -42,6 +42,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Separator } from '@/components/ui/separator'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
+import { computeStayEndDate } from '@/lib/booking-helpers'
 import { formatDate, formatTaka, genderLabel, safeImageUrl, toDateInput } from '@/lib/format'
 import type { Booking, Hostel, ReviewListPayload, Room, Seat } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -132,18 +133,46 @@ export function HostelDetail({
 
   let notice: React.ReactNode = null
   if (isStudent && activeBooking) {
-    notice = (
-      <Alert className="mt-4 rounded-xl border-border bg-muted/60">
-        <CalendarDaysIcon />
-        <AlertTitle className="text-sm">You already have an active booking</AlertTitle>
-        <AlertDescription className="text-xs">
-          One active booking per student keeps seats fair.{' '}
-          <Link href="/dashboard/student/bookings" className="font-medium text-foreground underline underline-offset-2">
-            Manage bookings
-          </Link>
-        </AlertDescription>
-      </Alert>
-    )
+    const roomNum = activeBooking.seat?.room?.roomNumber
+    const seatLbl = activeBooking.seat?.label
+    const seatDesc =
+      roomNum && seatLbl ? `Room ${roomNum} · Seat ${seatLbl}` : 'A seat'
+    if (activeBooking.status === 'PAID') {
+      const endDate = computeStayEndDate(activeBooking.startDate, activeBooking.months)
+      notice = (
+        <Alert className="mt-4 rounded-xl border-warning/40 bg-warning/10">
+          <CalendarDaysIcon />
+          <AlertTitle className="text-sm">
+            Active paid seat in this hostel
+          </AlertTitle>
+          <AlertDescription className="text-xs">
+            {seatDesc} is valid until {formatDate(endDate.toISOString())}. You cannot book
+            another seat in {hostel.name} before it expires — you can still book seats at
+            other hostels.{' '}
+            <Link href="/dashboard/student/bookings" className="font-medium text-foreground underline underline-offset-2">
+              Manage bookings
+            </Link>
+          </AlertDescription>
+        </Alert>
+      )
+    } else {
+      notice = (
+        <Alert className="mt-4 rounded-xl border-border bg-muted/60">
+          <CalendarDaysIcon />
+          <AlertTitle className="text-sm">
+            You already have a {activeBooking.status === 'APPROVED' ? 'approved' : 'pending'} booking in this hostel
+          </AlertTitle>
+          <AlertDescription className="text-xs">
+            {seatDesc} is{' '}
+            {activeBooking.status === 'APPROVED' ? 'awaiting payment' : 'pending manager review'}.
+            You can still apply at other hostels.{' '}
+            <Link href="/dashboard/student/bookings" className="font-medium text-foreground underline underline-offset-2">
+              Manage bookings
+            </Link>
+          </AlertDescription>
+        </Alert>
+      )
+    }
   } else if (genderMissing) {
     notice = (
       <Alert className="mt-4 rounded-xl border-warning/40 bg-warning/10">
@@ -219,6 +248,7 @@ export function HostelDetail({
       router.push('/dashboard/student/bookings')
     } else {
       toast.error(res.message || 'Could not submit application.')
+      router.refresh()
     }
   }
 

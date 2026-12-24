@@ -7,6 +7,7 @@ import { SiteFooter } from '@/components/site/site-footer'
 import { SiteHeader } from '@/components/site/site-header'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { getSessionUser } from '@/lib/auth'
+import { isActiveBookingInHostel } from '@/lib/booking-helpers'
 import { getMyBookings } from '@/service/bookingService'
 import { getHostelById, getHostelRooms } from '@/service/hostelService'
 import { getHostelReviews } from '@/service/reviewService'
@@ -37,10 +38,10 @@ export default async function HostelDetailPage({ params }: { params: Params }) {
   let activeBooking = null
   let canReview = false
   if (user?.role === 'STUDENT') {
-    const bookingsRes = await getMyBookings()
+    const bookingsRes = await getMyBookings({ limit: 50 })
     const myBookings = bookingsRes.data ?? []
     activeBooking =
-      myBookings.find((b) => ['PENDING', 'APPROVED', 'PAID'].includes(b.status)) ?? null
+      myBookings.find((b) => isActiveBookingInHostel(b, id)) ?? null
     canReview = myBookings.some(
       (b) =>
         ['PAID', 'COMPLETED'].includes(b.status) &&
