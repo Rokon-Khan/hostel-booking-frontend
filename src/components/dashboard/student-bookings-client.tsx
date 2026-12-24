@@ -18,6 +18,10 @@ import { toast } from 'sonner'
 import { BookingDetailDialog } from '@/components/dashboard/booking-detail-dialog'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { PayDialog } from '@/components/dashboard/pay-dialog'
+import {
+  DashboardPagination,
+  DashboardTableToolbar,
+} from '@/components/dashboard/table-controls'
 import { ButtonLink } from '@/components/shared/button-link'
 import { StatusBadge } from '@/components/shared/status-badge'
 import {
@@ -43,11 +47,10 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { useMounted } from '@/hooks/use-mounted'
 import { formatCountdown, formatDate, formatDateTime, formatTaka, safeImageUrl, toDateInput } from '@/lib/format'
-import type { Booking } from '@/lib/types'
+import type { Booking, PaginationMeta } from '@/lib/types'
 import { cancelBooking, deleteBooking, updatePendingBooking } from '@/service/bookingService'
 
 const monthItems = Array.from({ length: 12 }, (_, i) => ({
@@ -55,17 +58,31 @@ const monthItems = Array.from({ length: 12 }, (_, i) => ({
   label: `${i + 1} month${i === 0 ? '' : 's'}`,
 }))
 
-type TabKey = 'all' | 'active' | 'history'
-const tabFilters: Record<TabKey, (b: Booking) => boolean> = {
-  all: () => true,
-  active: (b) => ['PENDING', 'APPROVED', 'PAID'].includes(b.status),
-  history: (b) => ['COMPLETED', 'REJECTED', 'CANCELLED'].includes(b.status),
-}
+const bookingFilters = [
+  {
+    paramKey: 'status',
+    label: 'Filter by status',
+    options: [
+      { value: 'all', label: 'All statuses' },
+      { value: 'PENDING', label: 'Pending' },
+      { value: 'APPROVED', label: 'Approved' },
+      { value: 'PAID', label: 'Paid' },
+      { value: 'COMPLETED', label: 'Completed' },
+      { value: 'REJECTED', label: 'Rejected' },
+      { value: 'CANCELLED', label: 'Cancelled' },
+    ],
+  },
+]
 
-export function StudentBookingsClient({ bookings }: { bookings: Booking[] }) {
+export function StudentBookingsClient({
+  bookings,
+  meta,
+}: {
+  bookings: Booking[]
+  meta: PaginationMeta
+}) {
   const router = useRouter()
   const mounted = useMounted()
-  const [tab, setTab] = React.useState<TabKey>('all')
   const [payBooking, setPayBooking] = React.useState<Booking | null>(null)
   const [detailBooking, setDetailBooking] = React.useState<Booking | null>(null)
   const [editTarget, setEditTarget] = React.useState<Booking | null>(null)
@@ -76,7 +93,6 @@ export function StudentBookingsClient({ bookings }: { bookings: Booking[] }) {
   const [editMonths, setEditMonths] = React.useState(6)
   const [editNote, setEditNote] = React.useState('')
 
-  const visible = bookings.filter(tabFilters[tab])
   const todayInput = toDateInput(new Date())
 
   const openEdit = (b: Booking) => {
@@ -141,139 +157,144 @@ export function StudentBookingsClient({ bookings }: { bookings: Booking[] }) {
         }
       />
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
-        <TabsList className="h-9 rounded-xl p-1">
-          <TabsTrigger value="all" className="rounded-lg px-3 text-sm">All ({bookings.length})</TabsTrigger>
-          <TabsTrigger value="active" className="rounded-lg px-3 text-sm">
-            Active ({bookings.filter(tabFilters.active).length})
-          </TabsTrigger>
-          <TabsTrigger value="history" className="rounded-lg px-3 text-sm">
-            History ({bookings.filter(tabFilters.history).length})
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <React.Suspense fallback={null}>
+        <DashboardTableToolbar
+          searchPlaceholder="Hostel name, city or booking ID…"
+          filters={bookingFilters}
+          totalCount={meta.total}
+          itemLabel={meta.total === 1 ? 'booking' : 'bookings'}
+        />
+      </React.Suspense>
 
-      {visible.length === 0 ? (
-        <Empty className="mt-5 border border-dashed border-border bg-card/50 py-16">
+      {bookings.length === 0 ? (
+        <Empty className="border border-dashed border-border bg-card/50 py-16">
           <EmptyHeader>
             <EmptyMedia variant="icon"><CalendarClockIcon /></EmptyMedia>
-            <EmptyTitle className="font-display text-lg">No bookings here yet</EmptyTitle>
-            <EmptyDescription>Apply for an open seat to see it here.</EmptyDescription>
+            <EmptyTitle className="font-display text-lg">No bookings match</EmptyTitle>
+            <EmptyDescription>Try clearing filters or apply for an open seat.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent><ButtonLink href="/hostels">Find a hostel</ButtonLink></EmptyContent>
         </Empty>
       ) : (
-        <ul className="mt-5 flex flex-col gap-4">
-          {visible.map((booking) => {
-            const hostel = booking.seat?.room?.hostel
-            const img = safeImageUrl(hostel?.imageUrl)
-            const hasPayments = (booking.payments?.length ?? 0) > 0
-            const canDelete = ['REJECTED', 'CANCELLED'].includes(booking.status) && !hasPayments
+        <>
+          <ul className="flex flex-col gap-4">
+            {bookings.map((booking) => {
+              const hostel = booking.seat?.room?.hostel
+              const img = safeImageUrl(hostel?.imageUrl)
+              const hasPayments = (booking.payments?.length ?? 0) > 0
+              const canDelete = ['REJECTED', 'CANCELLED'].includes(booking.status) && !hasPayments
 
-            return (
-              <li key={booking.id} className="rounded-2xl bg-card ring-1 ring-foreground/10">
-                <div className="flex flex-col gap-4 p-4 sm:p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <Link
-                        href={hostel ? `/hostels/${hostel.id}` : '/hostels'}
-                        className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-muted"
-                      >
-                        {img && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={img} alt="" className="size-full object-cover" />
-                        )}
-                      </Link>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link
-                            href={hostel ? `/hostels/${hostel.id}` : '/hostels'}
-                            className="font-display text-lg leading-tight font-semibold hover:text-primary"
-                          >
-                            {hostel?.name ?? 'Hostel'}
-                          </Link>
-                          <StatusBadge status={booking.status} />
+              return (
+                <li key={booking.id} className="rounded-2xl bg-card ring-1 ring-foreground/10">
+                  <div className="flex flex-col gap-4 p-4 sm:p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Link
+                          href={hostel ? `/hostels/${hostel.id}` : '/hostels'}
+                          className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-muted"
+                        >
+                          {img && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={img} alt="" className="size-full object-cover" />
+                          )}
+                        </Link>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              href={hostel ? `/hostels/${hostel.id}` : '/hostels'}
+                              className="font-display text-lg leading-tight font-semibold hover:text-primary"
+                            >
+                              {hostel?.name ?? 'Hostel'}
+                            </Link>
+                            <StatusBadge status={booking.status} />
+                          </div>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            Room {booking.seat?.room?.roomNumber} · Seat {booking.seat?.label} ·{' '}
+                            {hostel ? `${hostel.area}, ${hostel.city}` : ''}
+                          </p>
                         </div>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          Room {booking.seat?.room?.roomNumber} · Seat {booking.seat?.label} ·{' '}
-                          {hostel ? `${hostel.area}, ${hostel.city}` : ''}
-                        </p>
                       </div>
-                    </div>
-                    <p className="font-display text-xl font-semibold whitespace-nowrap">
-                      {formatTaka(booking.totalAmount)}
-                    </p>
-                  </div>
-
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl bg-muted/50 p-3 text-sm sm:grid-cols-4">
-                    <div>
-                      <dt className="text-xs text-muted-foreground">Move-in</dt>
-                      <dd className="mt-0.5 font-medium">{formatDate(booking.startDate)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted-foreground">Duration</dt>
-                      <dd className="mt-0.5 font-medium">{booking.months} mo</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted-foreground">Monthly rent</dt>
-                      <dd className="mt-0.5 font-medium">{formatTaka(booking.monthlyRent)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted-foreground">Applied</dt>
-                      <dd className="mt-0.5 font-medium">{formatDateTime(booking.createdAt)}</dd>
-                    </div>
-                  </dl>
-
-                  {booking.status === 'APPROVED' && booking.paymentDueAt && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-info/10 p-3 ring-1 ring-info/25">
-                      <p className="flex items-center gap-2 text-sm font-medium">
-                        <ClockIcon className="size-4 text-info" />
-                        Approved — {mounted ? formatCountdown(booking.paymentDueAt) : 'payment window open'}
+                      <p className="font-display text-xl font-semibold whitespace-nowrap">
+                        {formatTaka(booking.totalAmount)}
                       </p>
-                      <Button size="sm" className="rounded-lg" onClick={() => setPayBooking(booking)}>
-                        <CreditCardIcon data-icon="inline-start" />
-                        Pay now
-                      </Button>
                     </div>
-                  )}
 
-                  {booking.status === 'REJECTED' && booking.rejectionReason && (
-                    <p className="rounded-xl bg-destructive/8 p-3 text-sm ring-1 ring-destructive/20">
-                      <span className="font-medium text-destructive">Manager&apos;s reason: </span>
-                      {booking.rejectionReason}
-                    </p>
-                  )}
+                    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl bg-muted/50 p-3 text-sm sm:grid-cols-4">
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Move-in</dt>
+                        <dd className="mt-0.5 font-medium">{formatDate(booking.startDate)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Duration</dt>
+                        <dd className="mt-0.5 font-medium">{booking.months} mo</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Monthly rent</dt>
+                        <dd className="mt-0.5 font-medium">{formatTaka(booking.monthlyRent)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Applied</dt>
+                        <dd className="mt-0.5 font-medium">{formatDateTime(booking.createdAt)}</dd>
+                      </div>
+                    </dl>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="outline" size="sm" className="rounded-lg" onClick={() => setDetailBooking(booking)}>
-                      <EyeIcon data-icon="inline-start" /> Details
-                    </Button>
-                    {booking.status === 'PENDING' && (
-                      <>
-                        <Button variant="outline" size="sm" className="rounded-lg" onClick={() => openEdit(booking)}>
-                          <PencilIcon data-icon="inline-start" /> Edit
+                    {booking.status === 'APPROVED' && booking.paymentDueAt && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-info/10 p-3 ring-1 ring-info/25">
+                        <p className="flex items-center gap-2 text-sm font-medium">
+                          <ClockIcon className="size-4 text-info" />
+                          Approved — {mounted ? formatCountdown(booking.paymentDueAt) : 'payment window open'}
+                        </p>
+                        <Button size="sm" className="rounded-lg" onClick={() => setPayBooking(booking)}>
+                          <CreditCardIcon data-icon="inline-start" />
+                          Pay now
                         </Button>
+                      </div>
+                    )}
+
+                    {booking.status === 'REJECTED' && booking.rejectionReason && (
+                      <p className="rounded-xl bg-destructive/8 p-3 text-sm ring-1 ring-destructive/20">
+                        <span className="font-medium text-destructive">Manager&apos;s reason: </span>
+                        {booking.rejectionReason}
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button variant="outline" size="sm" className="rounded-lg" onClick={() => setDetailBooking(booking)}>
+                        <EyeIcon data-icon="inline-start" /> Details
+                      </Button>
+                      {booking.status === 'PENDING' && (
+                        <>
+                          <Button variant="outline" size="sm" className="rounded-lg" onClick={() => openEdit(booking)}>
+                            <PencilIcon data-icon="inline-start" /> Edit
+                          </Button>
+                          <Button variant="ghost" size="sm" className="rounded-lg text-destructive" onClick={() => setCancelId(booking.id)}>
+                            <XCircleIcon data-icon="inline-start" /> Cancel
+                          </Button>
+                        </>
+                      )}
+                      {booking.status === 'APPROVED' && (
                         <Button variant="ghost" size="sm" className="rounded-lg text-destructive" onClick={() => setCancelId(booking.id)}>
-                          <XCircleIcon data-icon="inline-start" /> Cancel
+                          <XCircleIcon data-icon="inline-start" /> Cancel application
                         </Button>
-                      </>
-                    )}
-                    {booking.status === 'APPROVED' && (
-                      <Button variant="ghost" size="sm" className="rounded-lg text-destructive" onClick={() => setCancelId(booking.id)}>
-                        <XCircleIcon data-icon="inline-start" /> Cancel application
-                      </Button>
-                    )}
-                    {canDelete && (
-                      <Button variant="ghost" size="sm" className="rounded-lg text-destructive" onClick={() => setDeleteId(booking.id)}>
-                        <Trash2Icon data-icon="inline-start" /> Delete
-                      </Button>
-                    )}
+                      )}
+                      {canDelete && (
+                        <Button variant="ghost" size="sm" className="rounded-lg text-destructive" onClick={() => setDeleteId(booking.id)}>
+                          <Trash2Icon data-icon="inline-start" /> Delete
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
+                </li>
+              )
+            })}
+          </ul>
+
+          <div className="mt-5 rounded-2xl bg-card ring-1 ring-foreground/10">
+            <React.Suspense fallback={null}>
+              <DashboardPagination meta={meta} />
+            </React.Suspense>
+          </div>
+        </>
       )}
 
       <Dialog open={!!editTarget} onOpenChange={(o) => !o && setEditTarget(null)}>

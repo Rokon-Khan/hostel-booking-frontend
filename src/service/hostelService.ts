@@ -21,12 +21,22 @@ export interface HostelQueryParams {
   limit?: number
 }
 
+export interface ManagedHostelQueryParams {
+  search?: string
+  city?: string
+  gender?: string
+  isPublished?: string
+  dateFrom?: string
+  dateTo?: string
+  page?: number
+  limit?: number
+}
+
 export async function getPublicHostels(query: HostelQueryParams = {}) {
   return readPublicData<Hostel[]>('/hostels', ['hostels'], { ...query }, false)
 }
 
 export async function getHostelById(id: string) {
-  // Use authenticated fetch when signed in so managers/admins can view drafts
   const authRes = await readData<Hostel>(`/hostels/${id}`)
   if (authRes.success) return authRes
   return readPublicData<Hostel>(`/hostels/${id}`, [`hostel-${id}`], undefined, false)
@@ -38,20 +48,33 @@ export async function getHostelRooms(id: string) {
   return readPublicData<Room[]>(`/hostels/${id}/rooms`, [`hostel-rooms-${id}`], undefined, false)
 }
 
-export async function getManagerHostels() {
-  return readData<Hostel[]>('/manager/hostels')
+export async function getManagerHostels(params: ManagedHostelQueryParams = {}) {
+  return readData<Hostel[]>('/manager/hostels', { ...params })
 }
 
+export async function getAdminHostels(params: ManagedHostelQueryParams = {}) {
+  return readData<Hostel[]>('/admin/hostels', { ...params })
+}
+
+const hostelListPaths = ['/dashboard/manager/hostels', '/dashboard/admin/hostels']
+const hostelDetailPaths = (hostelId: string) => [
+  `/dashboard/manager/hostels/${hostelId}`,
+  `/dashboard/admin/hostels/${hostelId}`,
+]
+
 export async function createHostel(formData: FormData) {
-  return createData<Hostel>('/hostels', formData, '/dashboard/manager/hostels')
+  return createData<Hostel>('/hostels', formData, hostelListPaths)
 }
 
 export async function updateHostel(id: string, payload: FormData | Record<string, unknown>) {
-  return updateData<Hostel>('PATCH', `/hostels/${id}`, payload, '/dashboard/manager/hostels')
+  return updateData<Hostel>('PATCH', `/hostels/${id}`, payload, [
+    ...hostelListPaths,
+    ...hostelDetailPaths(id),
+  ])
 }
 
 export async function deleteHostel(id: string) {
-  return deleteData<Hostel>(`/hostels/${id}`, '/dashboard/manager/hostels')
+  return deleteData<Hostel>(`/hostels/${id}`, hostelListPaths)
 }
 
 export async function addRoom(
@@ -67,7 +90,7 @@ export async function addRoom(
   return createData<Room>(
     `/hostels/${hostelId}/rooms`,
     payload,
-    `/dashboard/manager/hostels/${hostelId}`,
+    hostelDetailPaths(hostelId),
   )
 }
 
@@ -80,19 +103,19 @@ export async function updateRoom(
     'PATCH',
     `/rooms/${roomId}`,
     payload,
-    `/dashboard/manager/hostels/${hostelId}`,
+    hostelDetailPaths(hostelId),
   )
 }
 
 export async function deleteRoom(roomId: string, hostelId: string) {
-  return deleteData<Room>(`/rooms/${roomId}`, `/dashboard/manager/hostels/${hostelId}`)
+  return deleteData<Room>(`/rooms/${roomId}`, hostelDetailPaths(hostelId))
 }
 
 export async function addSeat(roomId: string, hostelId: string, label?: string) {
   return createData<Seat>(
     `/rooms/${roomId}/seats`,
     label ? { label } : {},
-    `/dashboard/manager/hostels/${hostelId}`,
+    hostelDetailPaths(hostelId),
   )
 }
 
@@ -105,10 +128,10 @@ export async function updateSeat(
     'PATCH',
     `/seats/${seatId}`,
     payload,
-    `/dashboard/manager/hostels/${hostelId}`,
+    hostelDetailPaths(hostelId),
   )
 }
 
 export async function deleteSeat(seatId: string, hostelId: string) {
-  return deleteData<Seat>(`/seats/${seatId}`, `/dashboard/manager/hostels/${hostelId}`)
+  return deleteData<Seat>(`/seats/${seatId}`, hostelDetailPaths(hostelId))
 }

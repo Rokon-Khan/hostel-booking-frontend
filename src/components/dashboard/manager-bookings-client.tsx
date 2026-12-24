@@ -2,12 +2,16 @@
 
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
-import { CheckCheckIcon, CheckIcon, ClipboardListIcon, EyeIcon, SearchIcon, XIcon } from 'lucide-react'
+import { CheckCheckIcon, CheckIcon, ClipboardListIcon, EyeIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { BookingDetailDialog } from '@/components/dashboard/booking-detail-dialog'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { RejectDialog } from '@/components/dashboard/reject-dialog'
+import {
+  DashboardPagination,
+  DashboardTableToolbar,
+} from '@/components/dashboard/table-controls'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { UserAvatar } from '@/components/shared/user-avatar'
 import {
@@ -22,47 +26,41 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
-import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMounted } from '@/hooks/use-mounted'
 import { formatCountdown, formatDate, formatTaka, timeAgo } from '@/lib/format'
-import type { Booking } from '@/lib/types'
+import type { Booking, PaginationMeta } from '@/lib/types'
 import { approveBooking, completeBooking } from '@/service/bookingService'
 
-type TabKey = 'pending' | 'approved' | 'paid' | 'history' | 'all'
-const tabFilters: Record<TabKey, (b: Booking) => boolean> = {
-  pending: (b) => b.status === 'PENDING',
-  approved: (b) => b.status === 'APPROVED',
-  paid: (b) => b.status === 'PAID',
-  history: (b) => ['COMPLETED', 'REJECTED', 'CANCELLED'].includes(b.status),
-  all: () => true,
-}
-const tabLabels: Record<TabKey, string> = {
-  pending: 'Pending',
-  approved: 'Awaiting payment',
-  paid: 'Staying',
-  history: 'History',
-  all: 'All',
-}
+const bookingFilters = [
+  {
+    paramKey: 'status',
+    label: 'Filter by status',
+    options: [
+      { value: 'all', label: 'All statuses' },
+      { value: 'PENDING', label: 'Pending' },
+      { value: 'APPROVED', label: 'Awaiting payment' },
+      { value: 'PAID', label: 'Staying (Paid)' },
+      { value: 'COMPLETED', label: 'Completed' },
+      { value: 'REJECTED', label: 'Rejected' },
+      { value: 'CANCELLED', label: 'Cancelled' },
+    ],
+    className: 'h-9 w-44 rounded-xl bg-card',
+  },
+]
 
-export function ManagerBookingsClient({ bookings }: { bookings: Booking[] }) {
+export function ManagerBookingsClient({
+  bookings,
+  meta,
+}: {
+  bookings: Booking[]
+  meta: PaginationMeta
+}) {
   const router = useRouter()
   const mounted = useMounted()
-  const [tab, setTab] = React.useState<TabKey>('pending')
-  const [query, setQuery] = React.useState('')
   const [rejectId, setRejectId] = React.useState<string | null>(null)
   const [detailBooking, setDetailBooking] = React.useState<Booking | null>(null)
   const [completeId, setCompleteId] = React.useState<string | null>(null)
-
-  const needle = query.trim().toLowerCase()
-  const visible = bookings.filter(tabFilters[tab]).filter((b) => {
-    if (!needle) return true
-    return [b.student?.fullName, b.student?.email, b.seat?.room?.hostel?.name]
-      .join(' ')
-      .toLowerCase()
-      .includes(needle)
-  })
 
   const handleApprove = async (id: string) => {
     const res = await approveBooking(id)
@@ -94,29 +92,22 @@ export function ManagerBookingsClient({ bookings }: { bookings: Booking[] }) {
         description="Approve to open a 48-hour Stripe payment window, reject with a reason, or complete stays at check-out."
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
-          <TabsList className="h-9 flex-wrap rounded-xl p-1">
-            {(Object.keys(tabLabels) as TabKey[]).map((key) => (
-              <TabsTrigger key={key} value={key} className="rounded-lg px-3 text-sm">
-                {tabLabels[key]} ({bookings.filter(tabFilters[key]).length})
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-        <div className="relative w-full sm:w-64">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Student or hostel…" className="h-9 rounded-xl bg-card pl-9" />
-        </div>
-      </div>
+      <React.Suspense fallback={null}>
+        <DashboardTableToolbar
+          searchPlaceholder="Student, email, hostel or ID…"
+          filters={bookingFilters}
+          totalCount={meta.total}
+          itemLabel={meta.total === 1 ? 'application' : 'applications'}
+        />
+      </React.Suspense>
 
-      <div className="mt-4 rounded-2xl bg-card ring-1 ring-foreground/10">
-        {visible.length === 0 ? (
+      <div className="rounded-2xl bg-card ring-1 ring-foreground/10">
+        {bookings.length === 0 ? (
           <Empty className="py-14">
             <EmptyHeader>
               <EmptyMedia variant="icon"><ClipboardListIcon /></EmptyMedia>
-              <EmptyTitle className="font-display text-lg">Nothing in this view</EmptyTitle>
-              <EmptyDescription>Try another tab or clear your search.</EmptyDescription>
+              <EmptyTitle className="font-display text-lg">No applications match</EmptyTitle>
+              <EmptyDescription>Try another status, search query, or date range.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : (
@@ -133,7 +124,7 @@ export function ManagerBookingsClient({ bookings }: { bookings: Booking[] }) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {visible.map((b) => (
+                {bookings.map((b) => (
                   <TableRow key={b.id} className="align-top">
                     <TableCell className="pl-5">
                       <div className="flex items-center gap-3">
@@ -193,6 +184,10 @@ export function ManagerBookingsClient({ bookings }: { bookings: Booking[] }) {
             </Table>
           </div>
         )}
+
+        <React.Suspense fallback={null}>
+          <DashboardPagination meta={meta} />
+        </React.Suspense>
       </div>
 
       <RejectDialog bookingId={rejectId} open={!!rejectId} onOpenChange={(o) => !o && setRejectId(null)} onSuccess={() => router.refresh()} />

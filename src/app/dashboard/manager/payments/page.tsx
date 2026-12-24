@@ -1,7 +1,12 @@
+import * as React from 'react'
 import { CreditCardIcon, DownloadIcon, ReceiptTextIcon, RotateCcwIcon, WalletIcon } from 'lucide-react'
 
 import { PageHeader } from '@/components/dashboard/page-header'
 import { StatCard } from '@/components/dashboard/stat-card'
+import {
+  DashboardPagination,
+  DashboardTableToolbar,
+} from '@/components/dashboard/table-controls'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
@@ -11,8 +16,41 @@ import { getManagerPayments } from '@/service/paymentService'
 
 export const dynamic = 'force-dynamic'
 
-export default async function ManagerPaymentsPage() {
-  const res = await getManagerPayments({ limit: 50 })
+const paymentFilters = [
+  {
+    paramKey: 'status',
+    label: 'Filter by status',
+    options: [
+      { value: 'all', label: 'Any status' },
+      { value: 'PENDING', label: 'Pending' },
+      { value: 'SUCCEEDED', label: 'Succeeded' },
+      { value: 'EXPIRED', label: 'Expired' },
+      { value: 'FAILED', label: 'Failed' },
+      { value: 'REFUNDED', label: 'Refunded' },
+    ],
+  },
+]
+
+export default async function ManagerPaymentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const sp = await searchParams
+  const search = typeof sp.search === 'string' ? sp.search : undefined
+  const status = typeof sp.status === 'string' && sp.status !== 'all' ? sp.status : undefined
+  const dateFrom = typeof sp.dateFrom === 'string' ? sp.dateFrom : undefined
+  const dateTo = typeof sp.dateTo === 'string' ? sp.dateTo : undefined
+  const page = Number(sp.page) > 0 ? Number(sp.page) : 1
+
+  const res = await getManagerPayments({
+    search,
+    status,
+    dateFrom,
+    dateTo,
+    page,
+    limit: 10,
+  })
   const payments = res.data?.payments ?? []
   const summary = res.data?.summary ?? {
     collected: 0,
@@ -20,6 +58,14 @@ export default async function ManagerPaymentsPage() {
     refunded: 0,
     refundedCount: 0,
     pendingCount: 0,
+  }
+  const meta = res.meta ?? {
+    page,
+    limit: 10,
+    total: 0,
+    totalPages: 1,
+    hasPrevPage: false,
+    hasNextPage: false,
   }
 
   return (
@@ -30,20 +76,29 @@ export default async function ManagerPaymentsPage() {
         description="Confirmed strictly by the Stripe webhook."
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Collected" value={formatTaka(summary.collected)} hint={`${summary.succeededCount} succeeded`} icon={WalletIcon} tone="success" />
         <StatCard label="Open checkouts" value={summary.pendingCount} hint="Waiting for webhook" icon={CreditCardIcon} tone={summary.pendingCount ? 'saffron' : 'primary'} />
         <StatCard label="Refunded" value={formatTaka(summary.refunded)} hint={`${summary.refundedCount} issued`} icon={RotateCcwIcon} tone="info" />
-        <StatCard label="Total records" value={payments.length} hint="All attempts" icon={ReceiptTextIcon} tone="primary" />
+        <StatCard label="Matching records" value={meta.total} hint="Current filters" icon={ReceiptTextIcon} tone="primary" />
       </div>
 
-      <div className="mt-5 rounded-2xl bg-card ring-1 ring-foreground/10">
+      <React.Suspense fallback={null}>
+        <DashboardTableToolbar
+          searchPlaceholder="Student, hostel, session ID or invoice #…"
+          filters={paymentFilters}
+          totalCount={meta.total}
+          itemLabel={meta.total === 1 ? 'payment' : 'payments'}
+        />
+      </React.Suspense>
+
+      <div className="rounded-2xl bg-card ring-1 ring-foreground/10">
         {payments.length === 0 ? (
           <Empty className="py-14">
             <EmptyHeader>
               <EmptyMedia variant="icon"><ReceiptTextIcon /></EmptyMedia>
-              <EmptyTitle className="font-display text-lg">No payments yet</EmptyTitle>
-              <EmptyDescription>Confirmed payments will appear here.</EmptyDescription>
+              <EmptyTitle className="font-display text-lg">No payments match</EmptyTitle>
+              <EmptyDescription>Try clearing filters or picking a wider date range.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : (
@@ -92,6 +147,10 @@ export default async function ManagerPaymentsPage() {
             </Table>
           </div>
         )}
+
+        <React.Suspense fallback={null}>
+          <DashboardPagination meta={meta} />
+        </React.Suspense>
       </div>
     </>
   )

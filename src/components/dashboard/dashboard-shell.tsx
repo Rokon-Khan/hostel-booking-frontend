@@ -93,7 +93,7 @@ const navByRole: Record<Role, { label: string; items: NavItem[] }[]> = {
     {
       label: 'Manage',
       items: [
-        { href: '/dashboard/manager/hostels', label: 'Hostels', icon: Building2Icon },
+        { href: '/dashboard/admin/hostels', label: 'Hostels', icon: Building2Icon },
         { href: '/hostels', label: 'Public listings', icon: SearchIcon, exact: true },
       ],
     },

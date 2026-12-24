@@ -3,6 +3,15 @@
 import { createData, deleteData, readData, updateData } from './api'
 import type { Booking } from '@/lib/types'
 
+export interface BookingListParams {
+  status?: string
+  search?: string
+  dateFrom?: string
+  dateTo?: string
+  page?: number
+  limit?: number
+}
+
 export async function createBooking(payload: {
   seatId: string
   startDate: string
@@ -12,8 +21,8 @@ export async function createBooking(payload: {
   return createData<Booking>('/bookings', payload, '/dashboard/student/bookings')
 }
 
-export async function getMyBookings() {
-  return readData<Booking[]>('/bookings/me')
+export async function getMyBookings(params: BookingListParams = {}) {
+  return readData<Booking[]>('/bookings/me', { ...params })
 }
 
 export async function getBookingById(id: string) {
@@ -40,12 +49,7 @@ export async function deleteBooking(id: string) {
   return deleteData<null>(`/bookings/${id}`, '/dashboard/student/bookings')
 }
 
-export async function getManagerBookings(params: {
-  status?: string
-  search?: string
-  page?: number
-  limit?: number
-} = {}) {
+export async function getManagerBookings(params: BookingListParams = {}) {
   return readData<Booking[]>('/manager/bookings', { ...params })
 }
 

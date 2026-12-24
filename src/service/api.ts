@@ -98,10 +98,21 @@ export async function readData<T>(
   }
 }
 
+type RevalTarget = string | string[]
+
+function revalidateTargets(revalPath?: RevalTarget) {
+  if (!revalPath) return
+  if (Array.isArray(revalPath)) {
+    revalPath.forEach((p) => revalidatePath(p))
+  } else {
+    revalidatePath(revalPath)
+  }
+}
+
 export async function createPublicData<T>(
   endPoint: string,
   body?: unknown,
-  revalPath?: string,
+  revalPath?: RevalTarget,
 ): Promise<ApiResponse<T>> {
   try {
     const res = await fetch(`${getBaseUrl()}${endPoint}`, {
@@ -111,7 +122,7 @@ export async function createPublicData<T>(
       cache: 'no-store',
     })
     const result = await parseJsonResponse<T>(res)
-    if (result.success && revalPath) revalidatePath(revalPath)
+    if (result.success) revalidateTargets(revalPath)
     return result
   } catch (error) {
     if (isNextRedirect(error)) throw error
@@ -125,7 +136,7 @@ export async function createPublicData<T>(
 export async function createData<T>(
   endPoint: string,
   body?: unknown,
-  revalPath?: string,
+  revalPath?: RevalTarget,
 ): Promise<ApiResponse<T>> {
   const token = await getValidToken()
   if (!token) {
@@ -147,7 +158,7 @@ export async function createData<T>(
       cache: 'no-store',
     })
     const result = await parseJsonResponse<T>(res)
-    if (result.success && revalPath) revalidatePath(revalPath)
+    if (result.success) revalidateTargets(revalPath)
     return result
   } catch (error) {
     if (isNextRedirect(error)) throw error
@@ -162,7 +173,7 @@ export async function updateData<T>(
   method: 'PATCH' | 'PUT',
   endPoint: string,
   body?: unknown,
-  revalPath?: string,
+  revalPath?: RevalTarget,
 ): Promise<ApiResponse<T>> {
   const token = await getValidToken()
   if (!token) {
@@ -184,7 +195,7 @@ export async function updateData<T>(
       cache: 'no-store',
     })
     const result = await parseJsonResponse<T>(res)
-    if (result.success && revalPath) revalidatePath(revalPath)
+    if (result.success) revalidateTargets(revalPath)
     return result
   } catch (error) {
     if (isNextRedirect(error)) throw error
@@ -197,7 +208,7 @@ export async function updateData<T>(
 
 export async function deleteData<T>(
   endPoint: string,
-  revalPath?: string,
+  revalPath?: RevalTarget,
 ): Promise<ApiResponse<T>> {
   const token = await getValidToken()
   if (!token) {
@@ -210,7 +221,7 @@ export async function deleteData<T>(
       cache: 'no-store',
     })
     const result = await parseJsonResponse<T>(res)
-    if (result.success && revalPath) revalidatePath(revalPath)
+    if (result.success) revalidateTargets(revalPath)
     return result
   } catch (error) {
     if (isNextRedirect(error)) throw error

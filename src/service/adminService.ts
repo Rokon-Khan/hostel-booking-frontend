@@ -18,6 +18,8 @@ export async function getAdminUsers(params: {
   search?: string
   role?: string
   status?: string
+  dateFrom?: string
+  dateTo?: string
   page?: number
   limit?: number
 } = {}) {
@@ -49,14 +51,32 @@ export async function changeUserStatus(
 export async function getAdminBookings(params: {
   status?: string
   search?: string
+  dateFrom?: string
+  dateTo?: string
   page?: number
   limit?: number
 } = {}) {
   return readData<Booking[]>('/admin/bookings', { ...params })
 }
 
-export async function getAdminPayments(params: { page?: number; limit?: number } = {}) {
+export async function getAdminPayments(params: {
+  search?: string
+  status?: string
+  dateFrom?: string
+  dateTo?: string
+  page?: number
+  limit?: number
+} = {}) {
   return readData<AdminPaymentsPayload>('/admin/payments', { ...params })
+}
+
+export async function syncAdminPayment(paymentId: string) {
+  return createData<{
+    payment: Payment
+    stripeStatus: string
+    stripePaymentStatus: string
+    invoiceQueued: boolean
+  }>(`/admin/payments/${paymentId}/sync`, {}, '/dashboard/admin/payments')
 }
 
 export async function refundPayment(paymentId: string, reason?: string) {
@@ -70,6 +90,8 @@ export async function refundPayment(paymentId: string, reason?: string) {
 export async function getAdminAuditLogs(params: {
   action?: string
   search?: string
+  dateFrom?: string
+  dateTo?: string
   page?: number
   limit?: number
 } = {}) {

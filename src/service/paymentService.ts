@@ -10,6 +10,26 @@ export interface CheckoutSessionResult {
   reused: boolean
 }
 
+export interface PaymentListParams {
+  search?: string
+  status?: string
+  dateFrom?: string
+  dateTo?: string
+  page?: number
+  limit?: number
+}
+
+export interface StudentPaymentsPayload {
+  payments: Payment[]
+  summary: {
+    totalPaid: number
+    succeededCount: number
+    totalRefunded: number
+    refundedCount: number
+    totalAttempts: number
+  }
+}
+
 export interface ManagerPaymentsPayload {
   payments: Payment[]
   summary: {
@@ -29,11 +49,11 @@ export async function getPaymentSessionStatus(sessionId: string) {
   return readData<Payment>(`/payments/session/${encodeURIComponent(sessionId)}`)
 }
 
-export async function getMyPayments() {
-  return readData<Payment[]>('/payments/me')
+export async function getMyPayments(params: PaymentListParams = {}) {
+  return readData<StudentPaymentsPayload>('/payments/me', { ...params })
 }
 
-export async function getManagerPayments(params: { page?: number; limit?: number } = {}) {
+export async function getManagerPayments(params: PaymentListParams = {}) {
   return readData<ManagerPaymentsPayload>('/manager/payments', { ...params })
 }
 

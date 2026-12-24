@@ -4,8 +4,6 @@ import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import {
   BanIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   CircleCheckIcon,
   MoreHorizontalIcon,
   SearchIcon,
@@ -14,6 +12,10 @@ import {
 import { toast } from 'sonner'
 
 import { PageHeader } from '@/components/dashboard/page-header'
+import {
+  DashboardPagination,
+  DashboardTableToolbar,
+} from '@/components/dashboard/table-controls'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { UserAvatar } from '@/components/shared/user-avatar'
 import { Button } from '@/components/ui/button'
@@ -27,25 +29,35 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
-import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDate, roleLabel } from '@/lib/format'
 import type { PaginationMeta, Role, User } from '@/lib/types'
 import { changeUserRole, changeUserStatus } from '@/service/adminService'
 import { useAuthStore } from '@/store/useAuthStore'
 
-const roleFilterItems = [
-  { value: 'all', label: 'All roles' },
-  { value: 'STUDENT', label: 'Students' },
-  { value: 'MANAGER', label: 'Managers' },
-  { value: 'ADMIN', label: 'Admins' },
-]
-
-const statusFilterItems = [
-  { value: 'all', label: 'Any status' },
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'BLOCKED', label: 'Blocked' },
+const userFilters = [
+  {
+    paramKey: 'role',
+    label: 'Filter by role',
+    options: [
+      { value: 'all', label: 'All roles' },
+      { value: 'STUDENT', label: 'Students' },
+      { value: 'MANAGER', label: 'Managers' },
+      { value: 'ADMIN', label: 'Admins' },
+    ],
+    className: 'h-9 w-36 rounded-xl bg-card',
+  },
+  {
+    paramKey: 'status',
+    label: 'Filter by status',
+    options: [
+      { value: 'all', label: 'Any status' },
+      { value: 'ACTIVE', label: 'Active' },
+      { value: 'BLOCKED', label: 'Blocked' },
+      { value: 'INACTIVE', label: 'Inactive' },
+    ],
+    className: 'h-9 w-36 rounded-xl bg-card',
+  },
 ]
 
 const roleTargets: Role[] = ['STUDENT', 'MANAGER', 'ADMIN']
@@ -53,40 +65,12 @@ const roleTargets: Role[] = ['STUDENT', 'MANAGER', 'ADMIN']
 export function AdminUsersClient({
   users,
   meta,
-  initialSearch,
-  initialRole,
-  initialStatus,
 }: {
   users: User[]
   meta: PaginationMeta
-  initialSearch: string
-  initialRole: string
-  initialStatus: string
 }) {
   const router = useRouter()
   const currentUser = useAuthStore((s) => s.user)
-  const [search, setSearch] = React.useState(initialSearch)
-  const [roleFilter, setRoleFilter] = React.useState(initialRole)
-  const [statusFilter, setStatusFilter] = React.useState(initialStatus)
-  const [page, setPage] = React.useState(meta.page)
-
-  const isFirst = React.useRef(true)
-  React.useEffect(() => {
-    if (isFirst.current) {
-      isFirst.current = false
-      return
-    }
-    const params = new URLSearchParams()
-    if (search.trim()) params.set('search', search.trim())
-    if (roleFilter !== 'all') params.set('role', roleFilter)
-    if (statusFilter !== 'all') params.set('status', statusFilter)
-    if (page > 1) params.set('page', String(page))
-    const q = params.toString()
-    const timer = window.setTimeout(() => {
-      router.replace(q ? `/dashboard/admin/users?${q}` : '/dashboard/admin/users')
-    }, 250)
-    return () => window.clearTimeout(timer)
-  }, [router, search, roleFilter, statusFilter, page])
 
   const handleRole = async (userId: string, role: Role) => {
     const res = await changeUserRole(userId, role)
@@ -116,34 +100,22 @@ export function AdminUsersClient({
         description="Search accounts, promote students to managers/admins, and block or unblock access. Changes take effect immediately on every API call."
       />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-0 flex-1 sm:max-w-xs">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1) }}
-            placeholder="Name, email or university…"
-            className="h-9 rounded-xl bg-card pl-9"
-          />
-        </div>
-        <Select items={roleFilterItems} value={roleFilter} onValueChange={(v) => { setRoleFilter(v ?? 'all'); setPage(1) }}>
-          <SelectTrigger className="h-9 w-36 rounded-xl bg-card"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectGroup>{roleFilterItems.map((i) => <SelectItem key={i.value} value={i.value}>{i.label}</SelectItem>)}</SelectGroup></SelectContent>
-        </Select>
-        <Select items={statusFilterItems} value={statusFilter} onValueChange={(v) => { setStatusFilter(v ?? 'all'); setPage(1) }}>
-          <SelectTrigger className="h-9 w-36 rounded-xl bg-card"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectGroup>{statusFilterItems.map((i) => <SelectItem key={i.value} value={i.value}>{i.label}</SelectItem>)}</SelectGroup></SelectContent>
-        </Select>
-        <p className="ml-auto text-sm text-muted-foreground">{meta.total} users</p>
-      </div>
+      <React.Suspense fallback={null}>
+        <DashboardTableToolbar
+          searchPlaceholder="Name, email, phone or university…"
+          filters={userFilters}
+          totalCount={meta.total}
+          itemLabel={meta.total === 1 ? 'user' : 'users'}
+        />
+      </React.Suspense>
 
-      <div className="mt-4 rounded-2xl bg-card ring-1 ring-foreground/10">
+      <div className="rounded-2xl bg-card ring-1 ring-foreground/10">
         {users.length === 0 ? (
           <Empty className="py-14">
             <EmptyHeader>
               <EmptyMedia variant="icon"><SearchIcon /></EmptyMedia>
               <EmptyTitle className="font-display text-lg">No users match</EmptyTitle>
-              <EmptyDescription>Try another search or filter.</EmptyDescription>
+              <EmptyDescription>Try another search, filter, or date range.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : (
@@ -227,21 +199,9 @@ export function AdminUsersClient({
           </div>
         )}
 
-        {meta.total > 0 && (
-          <div className="flex items-center justify-between border-t border-border/70 px-5 py-3">
-            <p className="text-xs text-muted-foreground">
-              Page {meta.page} of {meta.totalPages} ({meta.total} total)
-            </p>
-            <div className="flex items-center gap-1">
-              <Button variant="ghost" size="icon-sm" disabled={!meta.hasPrevPage} onClick={() => setPage((p) => Math.max(1, p - 1))}>
-                <ChevronLeftIcon />
-              </Button>
-              <Button variant="ghost" size="icon-sm" disabled={!meta.hasNextPage} onClick={() => setPage((p) => p + 1)}>
-                <ChevronRightIcon />
-              </Button>
-            </div>
-          </div>
-        )}
+        <React.Suspense fallback={null}>
+          <DashboardPagination meta={meta} />
+        </React.Suspense>
       </div>
     </>
   )

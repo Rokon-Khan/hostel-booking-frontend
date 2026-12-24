@@ -1,31 +1,91 @@
+import * as React from 'react'
 import { ScrollTextIcon } from 'lucide-react'
 
 import { PageHeader } from '@/components/dashboard/page-header'
+import {
+  DashboardPagination,
+  DashboardTableToolbar,
+} from '@/components/dashboard/table-controls'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { formatDateTime, timeAgo } from '@/lib/format'
 import { getAdminAuditLogs } from '@/service/adminService'
 
 export const dynamic = 'force-dynamic'
 
-export default async function AdminAuditLogsPage() {
-  const res = await getAdminAuditLogs({ limit: 50 })
+const auditFilters = [
+  {
+    paramKey: 'action',
+    label: 'Filter by action',
+    options: [
+      { value: 'all', label: 'All actions' },
+      { value: 'ROLE_CHANGED', label: 'Role changed' },
+      { value: 'USER_BLOCKED', label: 'User blocked' },
+      { value: 'USER_UNBLOCKED', label: 'User unblocked' },
+      { value: 'PAYMENT_SYNCED', label: 'Payment synced' },
+      { value: 'REFUND_ISSUED', label: 'Refund issued' },
+      { value: 'BOOKING_CANCELLED', label: 'Booking cancelled' },
+      { value: 'HOSTEL_PUBLISHED', label: 'Hostel published' },
+      { value: 'HOSTEL_UNPUBLISHED', label: 'Hostel unpublished' },
+      { value: 'HOSTEL_DELETED', label: 'Hostel deleted' },
+    ],
+    className: 'h-9 w-48 rounded-xl bg-card',
+  },
+]
+
+export default async function AdminAuditLogsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const sp = await searchParams
+  const search = typeof sp.search === 'string' ? sp.search : undefined
+  const action = typeof sp.action === 'string' && sp.action !== 'all' ? sp.action : undefined
+  const dateFrom = typeof sp.dateFrom === 'string' ? sp.dateFrom : undefined
+  const dateTo = typeof sp.dateTo === 'string' ? sp.dateTo : undefined
+  const page = Number(sp.page) > 0 ? Number(sp.page) : 1
+
+  const res = await getAdminAuditLogs({
+    search,
+    action,
+    dateFrom,
+    dateTo,
+    page,
+    limit: 15,
+  })
   const logs = res.data ?? []
+  const meta = res.meta ?? {
+    page,
+    limit: 15,
+    total: 0,
+    totalPages: 1,
+    hasPrevPage: false,
+    hasNextPage: false,
+  }
 
   return (
     <>
       <PageHeader
         eyebrow="Admin dashboard"
         title="Audit log"
-        description="Every sensitive admin and manager action — role changes, blocks, refunds, publications, and cancellations."
+        description="Every sensitive admin and manager action — role changes, blocks, payment syncs, refunds, publications, and cancellations."
       />
+
+      <React.Suspense fallback={null}>
+        <DashboardTableToolbar
+          searchPlaceholder="Actor, action, target ID…"
+          filters={auditFilters}
+          totalCount={meta.total}
+          itemLabel={meta.total === 1 ? 'entry' : 'entries'}
+        />
+      </React.Suspense>
 
       <div className="rounded-2xl bg-card ring-1 ring-foreground/10">
         {logs.length === 0 ? (
           <Empty className="py-14">
             <EmptyHeader>
               <EmptyMedia variant="icon"><ScrollTextIcon /></EmptyMedia>
-              <EmptyTitle className="font-display text-lg">No audit entries yet</EmptyTitle>
-              <EmptyDescription>Sensitive actions will appear here automatically.</EmptyDescription>
+              <EmptyTitle className="font-display text-lg">No audit entries match</EmptyTitle>
+              <EmptyDescription>Try another action, search query, or date range.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : (
@@ -65,6 +125,10 @@ export default async function AdminAuditLogsPage() {
             ))}
           </ol>
         )}
+
+        <React.Suspense fallback={null}>
+          <DashboardPagination meta={meta} />
+        </React.Suspense>
       </div>
     </>
   )
