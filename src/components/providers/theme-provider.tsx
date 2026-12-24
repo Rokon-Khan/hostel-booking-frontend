@@ -26,11 +26,9 @@ export function ThemeProvider({
   const [theme, setThemeState] = React.useState<Theme>(initialTheme ?? 'light')
 
   React.useEffect(() => {
-    if (initialTheme) return
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-    const next: Theme = prefersDark ? 'dark' : 'light'
-    setThemeState(next)
-    document.documentElement.classList.toggle('dark', next === 'dark')
+    const resolved: Theme = initialTheme === 'dark' ? 'dark' : 'light'
+    setThemeState(resolved)
+    document.documentElement.classList.toggle('dark', resolved === 'dark')
   }, [initialTheme])
 
   const setTheme = React.useCallback((next: Theme) => {
