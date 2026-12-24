@@ -1,8 +1,8 @@
 'use client'
 
 import * as React from 'react'
+import { toast } from 'sonner'
 
-import { useAppStore } from '@/components/providers/app-store'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -13,86 +13,79 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
-import { bookingDetails } from '@/lib/selectors'
-
-const suggestions = [
-  'Seat already reserved for a returning student.',
-  'Student ID could not be verified.',
-  'Requested move-in date is not available.',
-]
+import { rejectBooking } from '@/service/bookingService'
 
 export function RejectDialog({
   bookingId,
   open,
   onOpenChange,
+  onSuccess,
 }: {
   bookingId: string | null
   open: boolean
   onOpenChange: (open: boolean) => void
+  onSuccess?: () => void
 }) {
-  const { state, actions } = useAppStore()
   const [reason, setReason] = React.useState('')
-  const details = bookingId ? bookingDetails(state, bookingId) : null
+  const [saving, setSaving] = React.useState(false)
 
   React.useEffect(() => {
     if (open) setReason('')
   }, [open])
 
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     if (!bookingId) return
-    const result = actions.rejectBooking(bookingId, reason)
-    if (result.ok) onOpenChange(false)
+    if (reason.trim().length < 5) {
+      toast.error('Please enter at least 5 characters explaining the reason.')
+      return
+    }
+    setSaving(true)
+    const res = await rejectBooking(bookingId, reason.trim())
+    setSaving(false)
+    if (res.success) {
+      toast.success('Application rejected.')
+      onOpenChange(false)
+      onSuccess?.()
+    } else {
+      toast.error(res.message || 'Could not reject application.')
+    }
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Reject application</DialogTitle>
+          <DialogTitle>Reject this application?</DialogTitle>
           <DialogDescription>
-            {details?.student
-              ? `${details.student.name}'s request for Room ${details.room?.roomNumber} · Seat ${details.seat?.label}.`
-              : 'Give the student a clear reason — it is shown on their booking.'}
+            The student will see this message and receive an email notification.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="flex flex-col gap-4">
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="reject-reason">Reason for rejection</FieldLabel>
+              <FieldLabel htmlFor="reject-reason">Reason</FieldLabel>
               <Textarea
                 id="reject-reason"
                 rows={3}
-                maxLength={240}
+                maxLength={300}
                 value={reason}
-                onChange={(event) => setReason(event.target.value)}
-                placeholder="Explain briefly so the student knows what to fix…"
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="e.g. Room is reserved for a returning student."
                 className="rounded-xl"
               />
-              <FieldDescription>At least 5 characters. The student can re-apply afterwards.</FieldDescription>
+              <FieldDescription>At least 5 characters.</FieldDescription>
             </Field>
           </FieldGroup>
-
-          <div className="flex flex-wrap gap-2">
-            {suggestions.map((suggestion) => (
-              <button
-                key={suggestion}
-                type="button"
-                onClick={() => setReason(suggestion)}
-                className="rounded-full bg-muted px-2.5 py-1 text-left text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-              >
-                {suggestion}
-              </button>
-            ))}
-          </div>
-
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Keep pending
+            <Button type="button" variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>
+              Cancel
             </Button>
-            <Button type="submit" variant="destructive" disabled={reason.trim().length < 5}>
-              Reject application
+            <Button type="submit" variant="destructive" disabled={saving}>
+              {saving ? <Spinner /> : null}
+              {saving ? 'Rejecting…' : 'Reject application'}
             </Button>
           </DialogFooter>
         </form>

@@ -4,9 +4,15 @@ import { ArrowRightIcon, BadgeCheckIcon, SearchIcon, ShieldCheckIcon, TimerIcon 
 import { HeroSeatCard } from '@/components/home/hero-seat-card'
 import { Button } from '@/components/ui/button'
 import { cityOptions } from '@/lib/format'
-import type { SeedData } from '@/lib/types'
+import type { Hostel, PublicStats, Room } from '@/lib/types'
 
-export function Hero({ state }: { state: SeedData }) {
+export function Hero({
+  featuredHostel,
+  featuredRoom,
+}: {
+  featuredHostel?: Hostel | null
+  featuredRoom?: Room | null
+}) {
   return (
     <section className="relative overflow-hidden">
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
@@ -117,12 +123,14 @@ export function Hero({ state }: { state: SeedData }) {
             />
             <div className="absolute inset-x-0 top-0 flex justify-start p-4">
               <p className="rounded-full bg-background/90 px-3 py-1.5 text-xs font-medium text-foreground shadow-sm backdrop-blur">
-                Green Acre Boys&apos; Hostel · Chachra, Jashore
+                {featuredHostel
+                  ? `${featuredHostel.name} · ${featuredHostel.area}, ${featuredHostel.city}`
+                  : "Green Acre Boys' Hostel · Chachra, Jashore"}
               </p>
             </div>
           </div>
           <div className="absolute -bottom-0 left-0 w-full max-w-[19rem] sm:left-2">
-            <HeroSeatCard state={state} />
+            <HeroSeatCard hostel={featuredHostel} room={featuredRoom} />
           </div>
         </div>
       </div>
@@ -130,25 +138,15 @@ export function Hero({ state }: { state: SeedData }) {
   )
 }
 
-export function StatsBand({ state }: { state: SeedData }) {
-  const published = state.hostels.filter((hostel) => hostel.isPublished && !hostel.deletedAt)
-  const publishedIds = new Set(published.map((hostel) => hostel.id))
-  const roomIds = new Set(
-    state.rooms.filter((room) => publishedIds.has(room.hostelId) && !room.deletedAt).map((room) => room.id),
-  )
-  const seats = state.seats.filter((seat) => roomIds.has(seat.roomId) && seat.isActive).length
-  const cities = new Set(published.map((hostel) => hostel.city)).size
-  const ratings = state.reviews
-    .filter((review) => publishedIds.has(review.hostelId))
-    .map((review) => review.rating)
-  const avgRating = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 0
-  const students = state.users.filter((user) => user.role === 'STUDENT' && user.status === 'ACTIVE').length
-
+export function StatsBand({ stats }: { stats: PublicStats | null }) {
   const items = [
-    { value: String(published.length), label: 'hostels across 3 cities' },
-    { value: String(seats), label: 'beds mapped seat by seat' },
-    { value: String(students), label: 'students with accounts' },
-    { value: avgRating ? avgRating.toFixed(1) : '—', label: `average rating from ${ratings.length} reviews` },
+    { value: String(stats?.hostelCount ?? 0), label: `hostels across ${stats?.cityCount ?? 0} cities` },
+    { value: String(stats?.seatCount ?? 0), label: 'beds mapped seat by seat' },
+    { value: String(stats?.reviewCount ?? 0), label: 'verified resident reviews' },
+    {
+      value: stats?.avgRating ? stats.avgRating.toFixed(1) : '—',
+      label: 'average rating from stays',
+    },
   ]
 
   return (

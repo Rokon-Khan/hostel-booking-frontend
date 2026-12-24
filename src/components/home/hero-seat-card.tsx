@@ -2,14 +2,23 @@ import { CheckCircle2Icon } from 'lucide-react'
 
 import { SeatTile } from '@/components/shared/seat-tile'
 import { formatTaka } from '@/lib/format'
-import { getHostelRooms, getRoomSeats, getSeatAvailability } from '@/lib/selectors'
-import type { SeedData } from '@/lib/types'
+import type { Hostel, Room } from '@/lib/types'
 
-/** A static, real-data preview of the seat picker — the signature element of the brand. */
-export function HeroSeatCard({ state }: { state: SeedData }) {
-  const hostel = state.hostels.find((item) => item.id === 'h-1')!
-  const room = getHostelRooms(state, hostel.id).find((item) => item.roomNumber === '101')!
-  const seats = getRoomSeats(state, room.id)
+/** Live seat-map preview card on the hero banner. */
+export function HeroSeatCard({
+  hostel,
+  room,
+}: {
+  hostel?: Hostel | null
+  room?: Room | null
+}) {
+  const seats = room?.seats ?? [
+    { id: 's1', roomId: 'r', label: 'A', isActive: true, availability: 'OCCUPIED' as const, createdAt: '' },
+    { id: 's2', roomId: 'r', label: 'B', isActive: true, availability: 'HELD' as const, createdAt: '' },
+    { id: 's3', roomId: 'r', label: 'C', isActive: true, availability: 'OCCUPIED' as const, createdAt: '' },
+    { id: 's4', roomId: 'r', label: 'D', isActive: true, availability: 'AVAILABLE' as const, createdAt: '' },
+  ]
+  const freeCount = seats.filter((s) => (s.availability ?? 'AVAILABLE') === 'AVAILABLE').length
 
   return (
     <div className="relative w-full max-w-[19rem] rounded-2xl bg-card p-4 shadow-2xl shadow-foreground/12 ring-1 ring-foreground/10">
@@ -19,20 +28,20 @@ export function HeroSeatCard({ state }: { state: SeedData }) {
             Live seat map
           </p>
           <p className="mt-1 font-display text-base font-semibold leading-tight">
-            Room {room.roomNumber} · {hostel.name}
+            {room ? `Room ${room.roomNumber}` : 'Room 101'} · {hostel?.name ?? "Green Acre Boys' Hostel"}
           </p>
         </div>
         <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-primary">
-          1 free
+          {freeCount} free
         </span>
       </div>
 
       <div className="mt-4 grid grid-cols-4 gap-2">
-        {seats.map((seat) => (
+        {seats.slice(0, 8).map((seat) => (
           <SeatTile
             key={seat.id}
             label={seat.label}
-            availability={getSeatAvailability(state, seat)}
+            availability={seat.availability ?? 'AVAILABLE'}
             disabled
             className="aspect-square"
           />
@@ -41,7 +50,7 @@ export function HeroSeatCard({ state }: { state: SeedData }) {
 
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-dashed border-border pt-3 text-xs">
         <span className="font-semibold">
-          {formatTaka(room.monthlyRent)}
+          {formatTaka(room?.monthlyRent ?? 350000)}
           <span className="font-normal text-muted-foreground">/mo</span>
         </span>
         <span className="ml-auto flex items-center gap-1 text-[0.68rem] text-muted-foreground">

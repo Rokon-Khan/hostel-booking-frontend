@@ -3,12 +3,12 @@ import type { Metadata, Viewport } from 'next'
 import { cookies } from 'next/headers'
 import { Bricolage_Grotesque, Inter } from 'next/font/google'
 
-import { AppStoreProvider } from '@/components/providers/app-store'
+import { AuthHydrator } from '@/components/providers/auth-hydrator'
 import { ThemeProvider } from '@/components/providers/theme-provider'
-import { THEME_COOKIE, type Theme } from '@/lib/theme'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { getSessionUser } from '@/lib/auth'
+import { THEME_COOKIE, type Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
 import './globals.css'
@@ -27,7 +27,6 @@ export const metadata: Metadata = {
   },
   description:
     'Browse verified student hostels in Jashore, Khulna and Dhaka, pick a seat, and pay securely once the manager approves your application.',
-  generator: 'v0.app',
   icons: {
     icon: [
       { url: '/icon-light-32x32.png', media: '(prefers-color-scheme: light)' },
@@ -70,10 +69,10 @@ export default async function RootLayout({
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
         <ThemeProvider initialTheme={initialTheme}>
           <TooltipProvider>
-            <AppStoreProvider key={session?.id ?? 'guest'} initialUserId={session?.id ?? null}>
+            <AuthHydrator key={session?.id ?? 'guest'} initialUser={session}>
               {children}
               <Toaster position="top-center" />
-            </AppStoreProvider>
+            </AuthHydrator>
           </TooltipProvider>
         </ThemeProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}

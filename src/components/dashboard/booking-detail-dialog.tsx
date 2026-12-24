@@ -1,232 +1,149 @@
 'use client'
 
-import { CheckCircle2Icon, CircleDashedIcon, CreditCardIcon, XCircleIcon } from 'lucide-react'
+import { DownloadIcon } from 'lucide-react'
 
-import { useAppStore } from '@/components/providers/app-store'
 import { StatusBadge } from '@/components/shared/status-badge'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
 import { formatDate, formatDateTime, formatTaka } from '@/lib/format'
-import { bookingDetails } from '@/lib/selectors'
-import { cn } from '@/lib/utils'
-
-function TimelineRow({
-  title,
-  detail,
-  done,
-  failed = false,
-}: {
-  title: string
-  detail?: string | null
-  done: boolean
-  failed?: boolean
-}) {
-  return (
-    <li className="relative flex gap-3 pb-4 last:pb-0">
-      <span
-        className={cn(
-          'relative z-10 mt-0.5 grid size-5 shrink-0 place-items-center rounded-full',
-          done
-            ? failed
-              ? 'bg-destructive/15 text-destructive'
-              : 'bg-primary/12 text-primary'
-            : 'text-muted-foreground/60',
-        )}
-      >
-        {done ? (
-          failed ? (
-            <XCircleIcon className="size-4.5" aria-hidden />
-          ) : (
-            <CheckCircle2Icon className="size-4.5" aria-hidden />
-          )
-        ) : (
-          <CircleDashedIcon className="size-4.5" aria-hidden />
-        )}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className={cn('text-sm font-medium', !done && 'text-muted-foreground')}>{title}</p>
-        {detail && <p className="mt-0.5 text-xs/relaxed text-muted-foreground">{detail}</p>}
-      </div>
-    </li>
-  )
-}
+import type { Booking } from '@/lib/types'
 
 export function BookingDetailDialog({
-  bookingId,
+  booking,
   open,
   onOpenChange,
 }: {
-  bookingId: string | null
+  booking: Booking | null
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const { state } = useAppStore()
-  const details = bookingId ? bookingDetails(state, bookingId) : null
+  const hostel = booking?.seat?.room?.hostel
+  const room = booking?.seat?.room
+  const seat = booking?.seat
+  const latestPayment = booking?.payments?.[0]
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Booking details</DialogTitle>
           <DialogDescription>
-            {details?.hostel
-              ? `${details.hostel.name} · Room ${details.room?.roomNumber ?? '—'} · Seat ${details.seat?.label ?? '—'}`
-              : 'This booking is no longer available.'}
+            {hostel ? `${hostel.name} · Room ${room?.roomNumber} · Seat ${seat?.label}` : 'Application summary'}
           </DialogDescription>
         </DialogHeader>
 
-        {details && (
-          <div className="flex flex-col gap-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge status={details.booking.status} />
-              <span className="text-xs text-muted-foreground">
-                Booking #{details.booking.id.replace(/^b-/, '')}
-              </span>
+        {booking ? (
+          <div className="flex flex-col gap-4 text-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-xs text-muted-foreground">{booking.id}</span>
+              <StatusBadge status={booking.status} />
             </div>
 
-            <div>
-              <h3 className="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                Progress
-              </h3>
-              <ol className="mt-3">
-                <TimelineRow
-                  title="Application submitted"
-                  detail={formatDateTime(details.booking.createdAt)}
-                  done
-                />
-                {details.booking.status === 'REJECTED' ? (
-                  <TimelineRow
-                    title="Rejected by manager"
-                    detail={`${formatDateTime(details.booking.approvedAt ?? details.booking.updatedAt)} — ${details.booking.rejectionReason ?? 'No reason given.'}`}
-                    done
-                    failed
-                  />
-                ) : (
-                  <TimelineRow
-                    title="Manager review"
-                    detail={
-                      details.booking.approvedAt
-                        ? `Approved ${formatDateTime(details.booking.approvedAt)}${details.booking.paymentDueAt ? ` · payment due ${formatDateTime(details.booking.paymentDueAt)}` : ''}`
-                        : 'Waiting for the hostel manager to respond.'
-                    }
-                    done={!!details.booking.approvedAt}
-                  />
-                )}
-                {details.booking.status !== 'REJECTED' && (
-                  <TimelineRow
-                    title="Payment confirmed"
-                    detail={
-                      details.booking.paidAt
-                        ? `${formatTaka(details.booking.totalAmount)} paid on ${formatDateTime(details.booking.paidAt)}`
-                        : 'Secure Stripe Checkout opens after approval.'
-                    }
-                    done={!!details.booking.paidAt}
-                  />
-                )}
-                {details.booking.status === 'CANCELLED' ? (
-                  <TimelineRow
-                    title="Cancelled"
-                    detail={`${formatDateTime(details.booking.cancelledAt ?? details.booking.updatedAt)} — ${details.booking.cancelReason ?? 'Cancelled.'}`}
-                    done
-                    failed
-                  />
-                ) : (
-                  <TimelineRow
-                    title="Stay completed at check-out"
-                    detail={
-                      details.booking.completedAt
-                        ? formatDateTime(details.booking.completedAt)
-                        : 'The manager marks this once you check out.'
-                    }
-                    done={!!details.booking.completedAt}
-                  />
-                )}
-              </ol>
-            </div>
-
-            <Separator />
-
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+            <dl className="grid grid-cols-2 gap-3 rounded-xl bg-muted/50 p-4">
               <div>
                 <dt className="text-xs text-muted-foreground">Student</dt>
-                <dd className="mt-0.5 font-medium">{details.student?.name ?? '—'}</dd>
-                <dd className="text-xs text-muted-foreground">{details.student?.email}</dd>
+                <dd className="font-medium">{booking.student?.fullName ?? '—'}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Hostel</dt>
-                <dd className="mt-0.5 font-medium">{details.hostel?.name ?? '—'}</dd>
-                <dd className="text-xs text-muted-foreground">
-                  {details.hostel ? `${details.hostel.area}, ${details.hostel.city}` : ''}
-                </dd>
+                <dt className="text-xs text-muted-foreground">Email</dt>
+                <dd className="truncate">{booking.student?.email ?? '—'}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Move-in date</dt>
-                <dd className="mt-0.5 font-medium">{formatDate(details.booking.startDate)}</dd>
+                <dd className="font-medium">{formatDate(booking.startDate)}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Duration</dt>
-                <dd className="mt-0.5 font-medium">
-                  {details.booking.months} month{details.booking.months === 1 ? '' : 's'}
+                <dd className="font-medium">
+                  {booking.months} month{booking.months === 1 ? '' : 's'}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Monthly rent (locked)</dt>
-                <dd className="mt-0.5 font-medium">{formatTaka(details.booking.monthlyRent)}</dd>
+                <dt className="text-xs text-muted-foreground">Monthly rent snapshot</dt>
+                <dd className="font-medium">{formatTaka(booking.monthlyRent)}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Total amount</dt>
-                <dd className="mt-0.5 font-display text-base font-semibold">
-                  {formatTaka(details.booking.totalAmount)}
+                <dd className="font-display text-lg font-semibold">
+                  {formatTaka(booking.totalAmount)}
                 </dd>
               </div>
             </dl>
 
-            {details.booking.note && (
-              <div className="rounded-xl bg-muted/60 p-3">
-                <p className="text-xs font-medium text-muted-foreground">Student note</p>
-                <p className="mt-1 text-sm/relaxed">{details.booking.note}</p>
-              </div>
-            )}
-
-            {details.booking.rejectionReason && (
-              <div className="rounded-xl bg-destructive/8 p-3 ring-1 ring-destructive/20">
-                <p className="text-xs font-medium text-destructive">Rejection reason</p>
-                <p className="mt-1 text-sm/relaxed">{details.booking.rejectionReason}</p>
-              </div>
-            )}
-
-            {details.booking.cancelReason && (
-              <div className="rounded-xl bg-muted/60 p-3">
-                <p className="text-xs font-medium text-muted-foreground">Cancellation reason</p>
-                <p className="mt-1 text-sm/relaxed">{details.booking.cancelReason}</p>
-              </div>
-            )}
-
-            {details.payments.length > 0 && (
+            {booking.note && (
               <div>
-                <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                  <CreditCardIcon className="size-3.5" aria-hidden />
-                  Payment attempts
-                </h3>
-                <ul className="mt-2 flex flex-col gap-2">
-                  {details.payments.map((payment) => (
-                    <li
-                      key={payment.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-card p-3 ring-1 ring-foreground/10"
-                    >
-                      <div>
-                        <p className="text-sm font-medium">{formatTaka(payment.amount)}</p>
-                        <p className="mt-0.5 font-mono text-[0.68rem] text-muted-foreground">
-                          {payment.stripeSessionId}
-                        </p>
-                      </div>
-                      <StatusBadge status={payment.status} kind="payment" />
-                    </li>
-                  ))}
-                </ul>
+                <p className="text-xs font-medium text-muted-foreground">Student note</p>
+                <p className="mt-1 rounded-xl border border-border p-3">{booking.note}</p>
               </div>
+            )}
+
+            {booking.rejectionReason && (
+              <div className="rounded-xl bg-destructive/10 p-3">
+                <p className="text-xs font-semibold text-destructive">Rejection reason</p>
+                <p className="mt-0.5">{booking.rejectionReason}</p>
+              </div>
+            )}
+
+            {booking.cancelReason && (
+              <div className="rounded-xl bg-muted p-3">
+                <p className="text-xs font-semibold">Cancellation note</p>
+                <p className="mt-0.5 text-muted-foreground">{booking.cancelReason}</p>
+              </div>
+            )}
+
+            <Separator />
+
+            <dl className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+              <div className="flex justify-between">
+                <dt>Applied</dt>
+                <dd>{formatDateTime(booking.createdAt)}</dd>
+              </div>
+              {booking.approvedAt && (
+                <div className="flex justify-between">
+                  <dt>Approved</dt>
+                  <dd>{formatDateTime(booking.approvedAt)}</dd>
+                </div>
+              )}
+              {booking.paymentDueAt && booking.status === 'APPROVED' && (
+                <div className="flex justify-between">
+                  <dt>Payment deadline</dt>
+                  <dd className="font-medium text-foreground">{formatDateTime(booking.paymentDueAt)}</dd>
+                </div>
+              )}
+              {booking.paidAt && (
+                <div className="flex justify-between">
+                  <dt>Paid</dt>
+                  <dd>{formatDateTime(booking.paidAt)}</dd>
+                </div>
+              )}
+              {booking.completedAt && (
+                <div className="flex justify-between">
+                  <dt>Completed</dt>
+                  <dd>{formatDateTime(booking.completedAt)}</dd>
+                </div>
+              )}
+            </dl>
+
+            {latestPayment?.invoice && (
+              <Button
+                variant="outline"
+                className="w-full rounded-xl"
+                render={<a href={`/api/invoices/${latestPayment.invoice.id}/pdf`} />}
+              >
+                <DownloadIcon data-icon="inline-start" />
+                Download invoice ({latestPayment.invoice.invoiceNumber})
+              </Button>
             )}
           </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">Booking not found.</p>
         )}
       </DialogContent>
     </Dialog>

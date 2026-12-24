@@ -1,9 +1,10 @@
 'use client'
 
 import * as React from 'react'
+import { useRouter } from 'next/navigation'
 import { MessageSquareTextIcon, PencilIcon, StarIcon, Trash2Icon } from 'lucide-react'
+import { toast } from 'sonner'
 
-import { useAppStore } from '@/components/providers/app-store'
 import { RatingStars } from '@/components/shared/rating-stars'
 import { UserAvatar } from '@/components/shared/user-avatar'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -21,8 +22,14 @@ import { Button } from '@/components/ui/button'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
 import { timeAgo } from '@/lib/format'
-import { canStudentReview, findUser } from '@/lib/selectors'
+import type { ReviewListPayload } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import {
+  createHostelReview,
+  deleteReview,
+  updateReview,
+} from '@/service/reviewService'
+import { useAuthStore } from '@/store/useAuthStore'
 
 function RatingInput({
   value,
@@ -44,74 +51,99 @@ function RatingInput({
           aria-checked={value === star}
           aria-label={`${star} star${star === 1 ? '' : 's'}`}
           onClick={() => onChange(star)}
-          className="rounded-md p-0.5 outline-none transition-transform hover:scale-110 focus-visible:ring-3 focus-visible:ring-ring/60"
+          className="rounded-md p-0.5 transition-transform hover:scale-110"
         >
           <StarIcon
             className={cn(
               'size-6 transition-colors',
               star <= value ? 'fill-saffron text-saffron' : 'fill-transparent text-border',
             )}
-            aria-hidden
           />
         </button>
       ))}
-      <span className="ml-2 text-sm text-muted-foreground">
-        {value > 0 ? `${value}/5` : 'Tap to rate'}
-      </span>
+      <span className="ml-2 text-sm text-muted-foreground">{value}/5</span>
     </div>
   )
 }
 
-export function ReviewsSection({ hostelId }: { hostelId: string }) {
-  const { state, currentUser, actions } = useAppStore()
+export function ReviewsSection({
+  hostelId,
+  initialData,
+  canReview,
+}: {
+  hostelId: string
+  initialData: ReviewListPayload
+  canReview: boolean
+}) {
+  const router = useRouter()
+  const currentUser = useAuthStore((s) => s.user)
 
-  const reviews = state.reviews
-    .filter((review) => review.hostelId === hostelId)
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-
-  const total = reviews.length
-  const average = total ? reviews.reduce((sum, review) => sum + review.rating, 0) / total : 0
-  const distribution = [5, 4, 3, 2, 1].map((star) => ({
-    star,
-    count: reviews.filter((review) => review.rating === star).length,
-  }))
-
+  const { reviews, summary } = initialData
   const myReview = currentUser
     ? reviews.find((review) => review.studentId === currentUser.id)
     : undefined
-  const eligible = currentUser
-    ? canStudentReview(state, currentUser.id, hostelId)
-    : false
 
   const [rating, setRating] = React.useState(5)
   const [comment, setComment] = React.useState('')
+  const [submitting, setSubmitting] = React.useState(false)
   const [editingId, setEditingId] = React.useState<string | null>(null)
   const [editRating, setEditRating] = React.useState(5)
   const [editComment, setEditComment] = React.useState('')
   const [deleteId, setDeleteId] = React.useState<string | null>(null)
 
-  const submitNew = (event: React.FormEvent) => {
+  const submitNew = async (event: React.FormEvent) => {
     event.preventDefault()
-    const result = actions.addReview(hostelId, rating, comment)
-    if (result.ok) {
+    if (comment.trim().length < 12) {
+      toast.error('Please write at least 12 characters.')
+      return
+    }
+    setSubmitting(true)
+    const res = await createHostelReview(hostelId, { rating, comment: comment.trim() })
+    setSubmitting(false)
+    if (res.success) {
+      toast.success('Review posted!')
       setComment('')
       setRating(5)
+      router.refresh()
+    } else {
+      toast.error(res.message || 'Could not post review.')
     }
   }
 
   const startEdit = (reviewId: string) => {
-    const review = reviews.find((item) => item.id === reviewId)
-    if (!review) return
+    const r = reviews.find((item) => item.id === reviewId)
+    if (!r) return
     setEditingId(reviewId)
-    setEditRating(review.rating)
-    setEditComment(review.comment)
+    setEditRating(r.rating)
+    setEditComment(r.comment)
   }
 
-  const saveEdit = (event: React.FormEvent) => {
+  const saveEdit = async (event: React.FormEvent) => {
     event.preventDefault()
     if (!editingId) return
-    const result = actions.updateReview(editingId, editRating, editComment)
-    if (result.ok) setEditingId(null)
+    const res = await updateReview(editingId, hostelId, {
+      rating: editRating,
+      comment: editComment.trim(),
+    })
+    if (res.success) {
+      toast.success('Review updated!')
+      setEditingId(null)
+      router.refresh()
+    } else {
+      toast.error(res.message || 'Could not update review.')
+    }
+  }
+
+  const confirmDelete = async () => {
+    if (!deleteId) return
+    const res = await deleteReview(deleteId, hostelId)
+    setDeleteId(null)
+    if (res.success) {
+      toast.success('Review deleted.')
+      router.refresh()
+    } else {
+      toast.error(res.message || 'Could not delete review.')
+    }
   }
 
   return (
@@ -122,22 +154,24 @@ export function ReviewsSection({ hostelId }: { hostelId: string }) {
             Reviews from residents
           </h2>
           <span className="text-sm text-muted-foreground">
-            {total} review{total === 1 ? '' : 's'}
+            {summary.count} review{summary.count === 1 ? '' : 's'}
           </span>
         </div>
 
         <div className="grid gap-6 rounded-2xl bg-card p-5 ring-1 ring-foreground/10 sm:grid-cols-[10rem_1fr] sm:p-6">
           <div className="flex flex-col items-start gap-1">
             <p className="font-display text-4xl font-semibold tracking-tight">
-              {total ? average.toFixed(1) : '—'}
+              {summary.count ? summary.average.toFixed(1) : '—'}
             </p>
-            <RatingStars value={average} size="md" />
+            <RatingStars value={summary.average} size="md" />
             <p className="text-xs text-muted-foreground">
-              {total ? `Based on ${total} verified stay${total === 1 ? '' : 's'}` : 'No reviews yet'}
+              {summary.count
+                ? `Based on ${summary.count} verified stay${summary.count === 1 ? '' : 's'}`
+                : 'No reviews yet'}
             </p>
           </div>
           <ul className="flex flex-col justify-center gap-1.5">
-            {distribution.map((row) => (
+            {summary.distribution.map((row) => (
               <li key={row.star} className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span className="flex w-10 items-center gap-0.5">
                   {row.star}
@@ -146,7 +180,7 @@ export function ReviewsSection({ hostelId }: { hostelId: string }) {
                 <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                   <span
                     className="block h-full rounded-full bg-primary"
-                    style={{ width: `${total ? (row.count / total) * 100 : 0}%` }}
+                    style={{ width: `${summary.count ? (row.count / summary.count) * 100 : 0}%` }}
                   />
                 </span>
                 <span className="w-5 text-right tabular-nums">{row.count}</span>
@@ -155,16 +189,9 @@ export function ReviewsSection({ hostelId }: { hostelId: string }) {
           </ul>
         </div>
 
-        {/* Write / edit form */}
-        {currentUser && eligible && !myReview && (
-          <form
-            onSubmit={submitNew}
-            className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10 sm:p-6"
-          >
+        {currentUser && canReview && !myReview && (
+          <form onSubmit={submitNew} className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10 sm:p-6">
             <h3 className="font-display text-lg font-semibold">Share your experience</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Your review is public and helps the next student choose with confidence.
-            </p>
             <FieldGroup className="mt-4">
               <Field>
                 <FieldLabel htmlFor="new-review-rating">Your rating</FieldLabel>
@@ -175,29 +202,28 @@ export function ReviewsSection({ hostelId }: { hostelId: string }) {
                 <Textarea
                   id="new-review-comment"
                   value={comment}
-                  onChange={(event) => setComment(event.target.value)}
+                  onChange={(e) => setComment(e.target.value)}
                   rows={4}
-                  placeholder="What was living here actually like? Rooms, food, security, manager, distance to campus…"
+                  placeholder="Rooms, food, security, manager, distance to campus…"
                   className="rounded-xl"
                   maxLength={600}
                 />
               </Field>
             </FieldGroup>
             <div className="mt-4 flex justify-end">
-              <Button type="submit" disabled={comment.trim().length < 12}>
-                Post review
+              <Button type="submit" disabled={submitting || comment.trim().length < 12}>
+                {submitting ? 'Posting…' : 'Post review'}
               </Button>
             </div>
           </form>
         )}
 
-        {currentUser && !eligible && !myReview && (
+        {currentUser && !canReview && !myReview && (
           <Alert className="rounded-xl border-border bg-card">
             <MessageSquareTextIcon />
             <AlertTitle>Reviews come from verified residents</AlertTitle>
             <AlertDescription>
-              Only students with a paid or completed stay at this hostel can review it. Once your
-              payment is confirmed, the review form appears here.
+              Only students with a paid or completed stay at this hostel can review it.
             </AlertDescription>
           </Alert>
         )}
@@ -214,13 +240,13 @@ export function ReviewsSection({ hostelId }: { hostelId: string }) {
 
         {reviews.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-            This hostel is new — there are no reviews yet. Be the first to write one after your stay.
+            This hostel is new — no reviews yet.
           </p>
         ) : (
           <ul className="flex flex-col gap-4">
             {reviews.map((review) => {
-              const student = findUser(state, review.studentId)
               const isMine = currentUser?.id === review.studentId
+              const canDelete = isMine || currentUser?.role === 'ADMIN'
               const isEditing = editingId === review.id
 
               return (
@@ -228,19 +254,13 @@ export function ReviewsSection({ hostelId }: { hostelId: string }) {
                   {isEditing ? (
                     <form onSubmit={saveEdit} className="flex flex-col gap-4">
                       <RatingInput value={editRating} onChange={setEditRating} idPrefix="edit-review-rating" />
-                      <Field>
-                        <FieldLabel htmlFor="edit-review-comment" className="sr-only">
-                          Edit your review
-                        </FieldLabel>
-                        <Textarea
-                          id="edit-review-comment"
-                          value={editComment}
-                          onChange={(event) => setEditComment(event.target.value)}
-                          rows={3}
-                          maxLength={600}
-                          className="rounded-xl"
-                        />
-                      </Field>
+                      <Textarea
+                        value={editComment}
+                        onChange={(e) => setEditComment(e.target.value)}
+                        rows={3}
+                        maxLength={600}
+                        className="rounded-xl"
+                      />
                       <div className="flex justify-end gap-2">
                         <Button type="button" variant="ghost" onClick={() => setEditingId(null)}>
                           Cancel
@@ -252,32 +272,39 @@ export function ReviewsSection({ hostelId }: { hostelId: string }) {
                     <>
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <UserAvatar name={student?.name ?? 'Student'} />
+                          <UserAvatar
+                            name={review.student?.fullName ?? 'Student'}
+                            src={review.student?.profilePhoto}
+                          />
                           <div>
-                            <p className="text-sm font-medium">{student?.name ?? 'Student'}</p>
+                            <p className="text-sm font-medium">{review.student?.fullName ?? 'Student'}</p>
                             <p className="text-xs text-muted-foreground">
-                              {student?.university ?? 'Verified resident'} · {timeAgo(review.createdAt)}
+                              {review.student?.university ?? 'Verified resident'} · {timeAgo(review.createdAt)}
                             </p>
                           </div>
                         </div>
                         <RatingStars value={review.rating} />
                       </div>
                       <p className="mt-3 text-sm/relaxed text-foreground">{review.comment}</p>
-                      {isMine && (
+                      {(isMine || canDelete) && (
                         <div className="mt-3 flex justify-end gap-1">
-                          <Button variant="ghost" size="sm" onClick={() => startEdit(review.id)}>
-                            <PencilIcon data-icon="inline-start" />
-                            Edit
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            onClick={() => setDeleteId(review.id)}
-                          >
-                            <Trash2Icon data-icon="inline-start" />
-                            Delete
-                          </Button>
+                          {isMine && (
+                            <Button variant="ghost" size="sm" onClick={() => startEdit(review.id)}>
+                              <PencilIcon data-icon="inline-start" />
+                              Edit
+                            </Button>
+                          )}
+                          {canDelete && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              onClick={() => setDeleteId(review.id)}
+                            >
+                              <Trash2Icon data-icon="inline-start" />
+                              Delete
+                            </Button>
+                          )}
                         </div>
                       )}
                     </>
@@ -292,21 +319,14 @@ export function ReviewsSection({ hostelId }: { hostelId: string }) {
       <AlertDialog open={deleteId !== null} onOpenChange={(open) => !open && setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete your review?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this review?</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes your rating and comment from this hostel permanently in this demo session.
+              This permanently removes the rating and comment from this hostel.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep review</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (deleteId) actions.deleteReview(deleteId)
-                setDeleteId(null)
-              }}
-            >
-              Delete review
-            </AlertDialogAction>
+            <AlertDialogAction onClick={confirmDelete}>Delete review</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

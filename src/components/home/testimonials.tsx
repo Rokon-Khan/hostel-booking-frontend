@@ -1,27 +1,9 @@
 import { RatingStars } from '@/components/shared/rating-stars'
 import { UserAvatar } from '@/components/shared/user-avatar'
-import { getHostelRooms, getRoomSeats } from '@/lib/selectors'
-import type { SeedData } from '@/lib/types'
+import type { Review } from '@/lib/types'
 
-const picks: Array<{ reviewId: string }> = [
-  { reviewId: 'rv-8' },
-  { reviewId: 'rv-14' },
-  { reviewId: 'rv-4' },
-]
-
-export function Testimonials({ state }: { state: SeedData }) {
-  const items = picks
-    .map(({ reviewId }) => {
-      const review = state.reviews.find((item) => item.id === reviewId)
-      if (!review) return null
-      const student = state.users.find((user) => user.id === review.studentId)
-      const hostel = state.hostels.find((item) => item.id === review.hostelId)
-      if (!student || !hostel) return null
-      return { review, student, hostel }
-    })
-    .filter((item): item is NonNullable<typeof item> => item !== null)
-
-  if (!items.length) return null
+export function Testimonials({ reviews }: { reviews: Review[] }) {
+  if (!reviews.length) return null
 
   return (
     <section aria-labelledby="reviews-heading" className="py-14 sm:py-18">
@@ -39,7 +21,7 @@ export function Testimonials({ state }: { state: SeedData }) {
         </div>
 
         <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {items.map(({ review, student, hostel }) => (
+          {reviews.map((review) => (
             <figure
               key={review.id}
               className="flex flex-col gap-4 rounded-2xl bg-card p-5 ring-1 ring-foreground/10"
@@ -49,10 +31,18 @@ export function Testimonials({ state }: { state: SeedData }) {
                 &ldquo;{review.comment}&rdquo;
               </blockquote>
               <figcaption className="mt-auto flex items-center gap-3 border-t border-border/70 pt-4">
-                <UserAvatar name={student.name} className="size-9" />
+                <UserAvatar
+                  name={review.student?.fullName ?? 'Student'}
+                  src={review.student?.profilePhoto}
+                  className="size-9"
+                />
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{student.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">{hostel.name}</p>
+                  <p className="truncate text-sm font-medium">
+                    {review.student?.fullName ?? 'Student'}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {review.hostel?.name ?? 'Verified hostel'}
+                  </p>
                 </div>
               </figcaption>
             </figure>
@@ -60,12 +50,5 @@ export function Testimonials({ state }: { state: SeedData }) {
         </div>
       </div>
     </section>
-  )
-}
-
-export function seatCountForHostel(state: SeedData, hostelId: string) {
-  return getHostelRooms(state, hostelId).reduce(
-    (total, room) => total + getRoomSeats(state, room.id).length,
-    0,
   )
 }

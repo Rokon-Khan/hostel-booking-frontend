@@ -1,33 +1,36 @@
-import Link from 'next/link'
 import { ArrowRightIcon } from 'lucide-react'
 
 import { Hero, StatsBand } from '@/components/home/hero'
 import { HowItWorks } from '@/components/home/how-it-works'
 import { RoleDashboards } from '@/components/home/role-dashboards'
 import { Testimonials } from '@/components/home/testimonials'
+import { ButtonLink } from '@/components/shared/button-link'
 import { HostelCard } from '@/components/shared/hostel-card'
 import { SiteFooter } from '@/components/site/site-footer'
 import { SiteHeader } from '@/components/site/site-header'
-import { Button } from '@/components/ui/button'
-import { createSeedData } from '@/lib/mock-data'
-import { publishedHostels } from '@/lib/selectors'
-import { ButtonLink } from '@/components/shared/button-link'
+import { getPublicStats } from '@/service/dashboardService'
+import { getHostelRooms, getPublicHostels } from '@/service/hostelService'
 
-const featuredIds = ['h-3', 'h-6', 'h-5']
+export const dynamic = 'force-dynamic'
 
-export default function HomePage() {
-  const state = createSeedData()
-  const published = publishedHostels(state)
-  const featured = featuredIds
-    .map((id) => published.find((hostel) => hostel.id === id))
-    .filter((hostel): hostel is NonNullable<typeof hostel> => Boolean(hostel))
+export default async function HomePage() {
+  const [hostelsRes, statsRes] = await Promise.all([
+    getPublicHostels({ limit: 3, sort: 'newest' }),
+    getPublicStats(),
+  ])
+
+  const featured = hostelsRes.data ?? []
+  const stats = statsRes.data ?? null
+  const heroHostel = featured[0] ?? null
+  const heroRoomsRes = heroHostel ? await getHostelRooms(heroHostel.id) : null
+  const heroRoom = heroRoomsRes?.data?.[0] ?? null
 
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
       <main id="main" className="flex-1">
-        <Hero state={state} />
-        <StatsBand state={state} />
+        <Hero featuredHostel={heroHostel} featuredRoom={heroRoom} />
+        <StatsBand stats={stats} />
 
         <section aria-labelledby="open-seats-heading" className="py-16 sm:py-20">
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
@@ -44,13 +47,14 @@ export default function HomePage() {
                 </h2>
               </div>
               <ButtonLink variant="outline" href="/hostels">
-                See all {published.length} hostels
-                <ArrowRightIcon data-icon="inline-end" /></ButtonLink>
+                See all {stats?.hostelCount ?? featured.length} hostels
+                <ArrowRightIcon data-icon="inline-end" />
+              </ButtonLink>
             </div>
 
             <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {featured.map((hostel, index) => (
-                <HostelCard key={hostel.id} hostel={hostel} state={state} priority={index === 0} />
+                <HostelCard key={hostel.id} hostel={hostel} priority={index === 0} />
               ))}
             </div>
           </div>
@@ -58,7 +62,7 @@ export default function HomePage() {
 
         <HowItWorks />
         <RoleDashboards />
-        <Testimonials state={state} />
+        <Testimonials reviews={stats?.featuredReviews ?? []} />
 
         <section className="pb-16 sm:pb-20">
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
@@ -69,14 +73,16 @@ export default function HomePage() {
                 </h2>
                 <p className="mt-2 text-sm/relaxed text-muted-foreground sm:text-base/relaxed">
                   Managers publish hostels, manage rooms and seats, and decide on applications from
-                  one dashboard. New manager accounts are created by the Thikana admin team.
+                  one dashboard. Manager accounts are promoted by the Thikana admin team.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
                 <ButtonLink size="lg" className="h-11 rounded-xl px-5" href="/hostels">
-                  Find a seat</ButtonLink>
+                  Find a seat
+                </ButtonLink>
                 <ButtonLink size="lg" variant="outline" className="h-11 rounded-xl px-5" href="/login?redirect=/dashboard/manager">
-                  Manager sign in</ButtonLink>
+                  Manager sign in
+                </ButtonLink>
               </div>
             </div>
           </div>

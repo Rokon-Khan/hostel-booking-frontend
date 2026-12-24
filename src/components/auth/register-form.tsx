@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useActionState } from 'react'
-import { InfoIcon } from 'lucide-react'
+import { InfoIcon, ShieldAlertIcon } from 'lucide-react'
 
 import { registerStudent, type AuthFormState } from '@/app/actions/auth'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -29,19 +29,27 @@ export function RegisterForm() {
         </p>
       </div>
 
+      {state.error && (
+        <Alert variant="destructive" className="rounded-xl">
+          <ShieldAlertIcon />
+          <AlertTitle>Registration failed</AlertTitle>
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
+      )}
+
       <form action={formAction} className="flex flex-col gap-5" noValidate>
         <FieldGroup>
-          <Field data-invalid={!!fieldErrors.name || undefined}>
+          <Field data-invalid={!!fieldErrors.fullName || undefined}>
             <FieldLabel htmlFor="register-name">Full name</FieldLabel>
             <Input
               id="register-name"
-              name="name"
+              name="fullName"
               autoComplete="name"
               placeholder="e.g. Tanvir Ahmed"
-              aria-invalid={!!fieldErrors.name || undefined}
+              aria-invalid={!!fieldErrors.fullName || undefined}
               className="h-11 rounded-xl"
             />
-            <FieldError>{fieldErrors.name}</FieldError>
+            <FieldError>{fieldErrors.fullName}</FieldError>
           </Field>
           <Field data-invalid={!!fieldErrors.email || undefined}>
             <FieldLabel htmlFor="register-email">Email address</FieldLabel>
@@ -63,11 +71,11 @@ export function RegisterForm() {
               name="password"
               type="password"
               autoComplete="new-password"
-              placeholder="At least 6 characters"
+              placeholder="At least 8 characters"
               aria-invalid={!!fieldErrors.password || undefined}
               className="h-11 rounded-xl"
             />
-            <FieldDescription>Use at least 6 characters, including letters and numbers.</FieldDescription>
+            <FieldDescription>Use at least 8 characters for a strong password.</FieldDescription>
             <FieldError>{fieldErrors.password}</FieldError>
           </Field>
           <Field data-invalid={!!fieldErrors.confirmPassword || undefined}>
@@ -89,7 +97,7 @@ export function RegisterForm() {
           <InfoIcon />
           <AlertTitle>Every new account starts as a student</AlertTitle>
           <AlertDescription>
-            Manager accounts are created by an admin, never through open registration.
+            Manager accounts are promoted by an admin, never through open registration.
           </AlertDescription>
         </Alert>
 

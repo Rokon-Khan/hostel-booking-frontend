@@ -1,36 +1,34 @@
 import { ArrowRightIcon, Building2Icon, CheckIcon, GraduationCapIcon, ShieldIcon } from 'lucide-react'
 
-import { signInDemo } from '@/app/actions/auth'
-import { Button } from '@/components/ui/button'
-import { demoAccounts } from '@/lib/mock-data'
+import { ButtonLink } from '@/components/shared/button-link'
 
 const roles = [
   {
     role: 'STUDENT',
-    userId: demoAccounts.student,
+    href: '/login?redirect=/dashboard/student',
     icon: GraduationCapIcon,
     title: 'For students',
     copy: 'Find a hostel, apply for a seat and follow every step of your stay.',
-    points: ['Live seat map & availability', '48-hour payment countdown', 'Booking history and payments'],
-    cta: 'Open student demo',
+    points: ['Live seat map & availability', '48-hour payment countdown', 'Booking history and PDF invoices'],
+    cta: 'Student sign in',
   },
   {
     role: 'MANAGER',
-    userId: demoAccounts.manager,
+    href: '/login?redirect=/dashboard/manager',
     icon: Building2Icon,
     title: 'For hostel managers',
     copy: 'Run your hostels, rooms and seats from one place and answer applications fast.',
     points: ['Rooms & seats editor', 'Approve, reject, complete', 'Revenue and occupancy insights'],
-    cta: 'Open manager demo',
+    cta: 'Manager sign in',
   },
   {
     role: 'ADMIN',
-    userId: demoAccounts.admin,
+    href: '/login?redirect=/dashboard/admin',
     icon: ShieldIcon,
     title: 'For admins',
     copy: 'Keep the marketplace healthy: users, roles, payments, refunds and a full audit trail.',
-    points: ['Users, roles & blocking', 'Every booking and payment', 'Refunds with audit log'],
-    cta: 'Open admin demo',
+    points: ['Users, roles & blocking', 'Every booking and payment', 'Stripe refunds with audit log'],
+    cta: 'Admin sign in',
   },
 ]
 
@@ -47,8 +45,8 @@ export function RoleDashboards() {
               One system. Three dashboards, each locked to its role.
             </h2>
             <p className="text-primary-foreground/80">
-              Students apply, managers decide, admins oversee. Every account lands in the dashboard
-              that matches its role — try each one with a single click.
+              Students apply, managers decide, admins oversee. Every request is authenticated with
+              httpOnly JWT tokens and re-checked against the database.
             </p>
           </div>
 
@@ -75,22 +73,16 @@ export function RoleDashboards() {
                       </li>
                     ))}
                   </ul>
-                  <form action={signInDemo} className="mt-auto pt-2">
-                    <input type="hidden" name="userId" value={item.userId} />
-                    <Button type="submit" variant="secondary" className="h-9 w-full rounded-xl">
+                  <div className="mt-auto pt-2">
+                    <ButtonLink variant="secondary" className="h-9 w-full rounded-xl" href={item.href}>
                       {item.cta}
                       <ArrowRightIcon data-icon="inline-end" />
-                    </Button>
-                  </form>
+                    </ButtonLink>
+                  </div>
                 </div>
               )
             })}
           </div>
-
-          <p className="mt-6 text-xs text-primary-foreground/70">
-            Demo accounts: student@thikana.app · manager@thikana.app · admin@thikana.app — any
-            password with 6+ characters works on the sign-in page.
-          </p>
         </div>
       </div>
     </section>

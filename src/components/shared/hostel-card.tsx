@@ -1,28 +1,25 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { MapPinIcon, StarIcon } from 'lucide-react'
 
-import { genderLabel, formatTaka } from '@/lib/format'
-import { hostelMinRent, hostelOccupancy, hostelRating } from '@/lib/selectors'
-import type { Hostel, SeedData } from '@/lib/types'
+import { formatTaka, genderLabel, safeImageUrl } from '@/lib/format'
+import type { Hostel } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 export function HostelCard({
   hostel,
-  state,
   className,
   priority = false,
 }: {
   hostel: Hostel
-  state: SeedData
   className?: string
   priority?: boolean
 }) {
-  const rating = hostelRating(state, hostel.id)
-  const rent = hostelMinRent(state, hostel.id)
-  const occupancy = hostelOccupancy(state, hostel.id)
-  const free = occupancy.available
+  const avgRating = hostel.avgRating ?? 0
+  const reviewCount = hostel.reviewCount ?? 0
+  const rent = hostel.minRent ?? null
+  const free = hostel.availableSeats ?? 0
   const isBoys = hostel.genderType === 'MALE'
+  const imgSrc = safeImageUrl(hostel.imageUrl)
 
   return (
     <article
@@ -32,17 +29,18 @@ export function HostelCard({
       )}
     >
       <div className="relative aspect-[16/11] overflow-hidden bg-muted">
-        {hostel.imageUrl ? (
-          <Image
-            src={hostel.imageUrl}
+        {imgSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={imgSrc}
             alt={`${hostel.name} in ${hostel.area}, ${hostel.city}`}
-            fill
-            priority={priority}
-            sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+            loading={priority ? 'eager' : 'lazy'}
+            className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
           />
         ) : (
-          <div className="grid-paper size-full" />
+          <div className="grid-paper flex size-full items-center justify-center text-xs font-medium text-muted-foreground">
+            No cover photo yet
+          </div>
         )}
         <div className="absolute inset-x-0 top-0 flex items-start justify-between p-3">
           <span
@@ -56,11 +54,11 @@ export function HostelCard({
             {genderLabel[hostel.genderType]}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-xs font-semibold text-foreground shadow-sm backdrop-blur">
-            {rating.count > 0 ? (
+            {reviewCount > 0 ? (
               <>
                 <StarIcon className="size-3.5 fill-saffron text-saffron" aria-hidden />
-                {rating.average.toFixed(1)}
-                <span className="font-normal text-muted-foreground">({rating.count})</span>
+                {avgRating.toFixed(1)}
+                <span className="font-normal text-muted-foreground">({reviewCount})</span>
               </>
             ) : (
               'New listing'

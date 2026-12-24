@@ -26,7 +26,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     errorParam === 'blocked'
       ? 'That account has been blocked. Contact the admin if you think this is a mistake.'
       : errorParam === 'unknown'
-        ? 'We could not find that demo account.'
+        ? 'We could not find that account.'
         : undefined
 
   return (

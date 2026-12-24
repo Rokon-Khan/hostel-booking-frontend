@@ -1,6 +1,6 @@
 import { BedSingleIcon } from 'lucide-react'
 
-import type { SeatAvailability } from '@/lib/selectors'
+import type { SeatAvailability } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 export const seatAvailabilityStyles: Record<SeatAvailability, string> = {

@@ -52,7 +52,6 @@ export function timeAgo(value: string): string {
   return `${Math.round(months / 12)}y ago`
 }
 
-/** "30h 14m left" or "Overdue" for a payment deadline. */
 export function formatCountdown(iso: string | null): string {
   if (!iso) return '—'
   const diff = new Date(iso).getTime() - Date.now()
@@ -101,10 +100,14 @@ export const bookingStatusShort: Record<BookingStatus, string> = {
 
 export const paymentStatusLabel: Record<PaymentStatus, string> = {
   PENDING: 'Pending',
+  PROCESSING: 'Processing',
+  PAID: 'Paid',
   SUCCEEDED: 'Succeeded',
   FAILED: 'Failed',
   EXPIRED: 'Expired',
   REFUNDED: 'Refunded',
+  PARTIALLY_REFUNDED: 'Partially refunded',
+  CANCELLED: 'Cancelled',
 }
 
 export const roleLabel: Record<Role, string> = {
@@ -116,6 +119,7 @@ export const roleLabel: Record<Role, string> = {
 export const genderLabel: Record<Gender, string> = {
   MALE: 'Boys',
   FEMALE: 'Girls',
+  OTHER: 'All',
 }
 
 export const cityOptions = ['Jashore', 'Khulna', 'Dhaka'] as const
@@ -132,3 +136,8 @@ export const amenityOptions = [
   'Rooftop',
   'Filtered Water',
 ] as const
+
+export function safeImageUrl(url: string | null | undefined, fallback?: string): string | null {
+  if (!url || url.includes('example.jpg')) return fallback ?? null
+  return url
+}

@@ -25,10 +25,14 @@ const bookingTone: Record<BookingStatus, Tone> = {
 
 const paymentTone: Record<PaymentStatus, Tone> = {
   PENDING: 'saffron',
+  PROCESSING: 'info',
+  PAID: 'success',
   SUCCEEDED: 'success',
   FAILED: 'danger',
   EXPIRED: 'muted',
   REFUNDED: 'info',
+  PARTIALLY_REFUNDED: 'info',
+  CANCELLED: 'muted',
 }
 
 const roleTone: Record<Role, Tone> = {
@@ -67,7 +71,7 @@ export function StatusBadge({
     label = roleLabel[value]
   } else if (kind === 'user') {
     tone = status === 'ACTIVE' ? 'success' : 'danger'
-    label = status === 'ACTIVE' ? 'Active' : 'Blocked'
+    label = status === 'ACTIVE' ? 'Active' : status === 'BLOCKED' ? 'Blocked' : String(status)
   }
 
   return (

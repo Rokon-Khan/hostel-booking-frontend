@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { ArrowUpRightIcon, LayoutDashboardIcon, MenuIcon } from 'lucide-react'
 
 import { Brand } from '@/components/shared/brand'
+import { ButtonLink } from '@/components/shared/button-link'
 import { UserAvatar } from '@/components/shared/user-avatar'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
@@ -18,9 +19,8 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 import { dashboardHome } from '@/lib/auth-client'
-import { useAppStore } from '@/components/providers/app-store'
 import { cn } from '@/lib/utils'
-import { ButtonLink } from '@/components/shared/button-link'
+import { useAuthStore } from '@/store/useAuthStore'
 
 const links = [
   { href: '/hostels', label: 'Browse hostels' },
@@ -30,7 +30,7 @@ const links = [
 
 export function SiteHeader() {
   const pathname = usePathname()
-  const { currentUser } = useAppStore()
+  const currentUser = useAuthStore((s) => s.user)
   const [open, setOpen] = React.useState(false)
 
   React.useEffect(() => setOpen(false), [pathname])
@@ -70,19 +70,28 @@ export function SiteHeader() {
           {currentUser ? (
             <>
               <ButtonLink variant="ghost" href="/hostels">
-                Find a seat</ButtonLink>
+                Find a seat
+              </ButtonLink>
               <ButtonLink href={dashboardHome(currentUser.role)}>
                 <LayoutDashboardIcon data-icon="inline-start" />
-                Dashboard</ButtonLink>
-              <UserAvatar name={currentUser.name} role={currentUser.role} className="ml-1 size-8" />
+                Dashboard
+              </ButtonLink>
+              <UserAvatar
+                name={currentUser.fullName}
+                role={currentUser.role}
+                src={currentUser.profilePhoto}
+                className="ml-1 size-8"
+              />
             </>
           ) : (
             <>
               <ButtonLink variant="ghost" href="/login">
-                Sign in</ButtonLink>
+                Sign in
+              </ButtonLink>
               <ButtonLink href="/register">
                 Create account
-                <ArrowUpRightIcon data-icon="inline-end" /></ButtonLink>
+                <ArrowUpRightIcon data-icon="inline-end" />
+              </ButtonLink>
             </>
           )}
         </div>
@@ -91,47 +100,53 @@ export function SiteHeader() {
           <ThemeToggle />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="Open menu" />}>
-       <MenuIcon />
-      </SheetTrigger>
-      <SheetContent side="right" className="w-[85vw] max-w-xs gap-0 p-0">
-       <SheetHeader className="border-b p-5">
-        <SheetTitle className="sr-only">Navigation menu</SheetTitle>
-        <SheetDescription className="sr-only">
-         Links to browse hostels and open your dashboard.
-        </SheetDescription>
-        <Brand />
-       </SheetHeader>
-       <nav aria-label="Mobile" className="flex flex-col gap-1 p-4">
-        {links.map((link) => (
-         <Link
-          key={link.href}
-          href={link.href}
-          className="rounded-lg px-3 py-2.5 text-[0.95rem] font-medium text-foreground transition-colors hover:bg-muted"
-         >
-          {link.label}
-         </Link>
-        ))}
-        <div className="my-3 border-t" />
-        {currentUser ? (
-         <>
-          <div className="mb-2 flex items-center gap-3 px-1">
-           <UserAvatar name={currentUser.name} role={currentUser.role} />
-           <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{currentUser.name}</p>
-            <p className="truncate text-xs text-muted-foreground">{currentUser.email}</p>
-           </div>
-          </div>
-          <ButtonLink className="w-full" href={dashboardHome(currentUser.role)}>
-            <LayoutDashboardIcon data-icon="inline-start" />
-            Open dashboard
-          </ButtonLink>
+              <MenuIcon />
+            </SheetTrigger>
+            <SheetContent side="right" className="w-[85vw] max-w-xs gap-0 p-0">
+              <SheetHeader className="border-b p-5">
+                <SheetTitle className="sr-only">Navigation menu</SheetTitle>
+                <SheetDescription className="sr-only">
+                  Links to browse hostels and open your dashboard.
+                </SheetDescription>
+                <Brand />
+              </SheetHeader>
+              <nav aria-label="Mobile" className="flex flex-col gap-1 p-4">
+                {links.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="rounded-lg px-3 py-2.5 text-[0.95rem] font-medium text-foreground transition-colors hover:bg-muted"
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+                <div className="my-3 border-t" />
+                {currentUser ? (
+                  <>
+                    <div className="mb-2 flex items-center gap-3 px-1">
+                      <UserAvatar
+                        name={currentUser.fullName}
+                        role={currentUser.role}
+                        src={currentUser.profilePhoto}
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{currentUser.fullName}</p>
+                        <p className="truncate text-xs text-muted-foreground">{currentUser.email}</p>
+                      </div>
+                    </div>
+                    <ButtonLink className="w-full" href={dashboardHome(currentUser.role)}>
+                      <LayoutDashboardIcon data-icon="inline-start" />
+                      Open dashboard
+                    </ButtonLink>
                   </>
                 ) : (
                   <>
                     <ButtonLink variant="outline" className="w-full" href="/login">
-                      Sign in</ButtonLink>
+                      Sign in
+                    </ButtonLink>
                     <ButtonLink className="mt-2 w-full" href="/register">
-                      Create account</ButtonLink>
+                      Create account
+                    </ButtonLink>
                   </>
                 )}
               </nav>

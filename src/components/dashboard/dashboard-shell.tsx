@@ -13,14 +13,13 @@ import {
   MenuIcon,
   ScrollTextIcon,
   SearchIcon,
-  ShieldIcon,
   UserRoundIcon,
   UsersIcon,
 } from 'lucide-react'
 
-import { signOut, switchDemoRole } from '@/app/actions/auth'
-import { useAppStore } from '@/components/providers/app-store'
+import { signOut } from '@/app/actions/auth'
 import { Brand } from '@/components/shared/brand'
+import { ButtonLink } from '@/components/shared/button-link'
 import { UserAvatar } from '@/components/shared/user-avatar'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
@@ -38,7 +37,7 @@ import { dashboardHome } from '@/lib/auth-client'
 import { roleLabel } from '@/lib/format'
 import type { Role } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { ButtonLink } from '@/components/shared/button-link'
+import { useAuthStore } from '@/store/useAuthStore'
 
 interface NavItem {
   href: string
@@ -71,6 +70,7 @@ const navByRole: Record<Role, { label: string; items: NavItem[] }[]> = {
         { href: '/dashboard/manager/hostels', label: 'My hostels', icon: Building2Icon },
         { href: '/dashboard/manager/bookings', label: 'Applications', icon: ClipboardListIcon },
         { href: '/dashboard/manager/payments', label: 'Payments', icon: CreditCardIcon },
+        { href: '/dashboard/manager/profile', label: 'Profile', icon: UserRoundIcon },
       ],
     },
     {
@@ -87,16 +87,24 @@ const navByRole: Record<Role, { label: string; items: NavItem[] }[]> = {
         { href: '/dashboard/admin/bookings', label: 'All bookings', icon: ClipboardListIcon },
         { href: '/dashboard/admin/payments', label: 'Payments', icon: CreditCardIcon },
         { href: '/dashboard/admin/audit-logs', label: 'Audit log', icon: ScrollTextIcon },
+        { href: '/dashboard/admin/profile', label: 'Profile', icon: UserRoundIcon },
+      ],
+    },
+    {
+      label: 'Manage',
+      items: [
+        { href: '/dashboard/manager/hostels', label: 'Hostels', icon: Building2Icon },
+        { href: '/hostels', label: 'Public listings', icon: SearchIcon, exact: true },
       ],
     },
   ],
 }
 
-const demoSwitchOptions: Array<{ role: Role; icon: React.ComponentType<{ className?: string }> }> = [
-  { role: 'STUDENT', icon: UserRoundIcon },
-  { role: 'MANAGER', icon: Building2Icon },
-  { role: 'ADMIN', icon: ShieldIcon },
-]
+function profileHrefForRole(role: Role): string {
+  if (role === 'ADMIN') return '/dashboard/admin/profile'
+  if (role === 'MANAGER') return '/dashboard/manager/profile'
+  return '/dashboard/student/profile'
+}
 
 function isActive(pathname: string, item: NavItem) {
   if (item.exact) return pathname === item.href
@@ -138,15 +146,17 @@ function SidebarNav({ role }: { role: Role }) {
 }
 
 function SidebarFooter({ role }: { role: Role }) {
-  const { currentUser } = useAppStore()
-  const name = currentUser?.name ?? 'Demo user'
+  const currentUser = useAuthStore((s) => s.user)
+  const name = currentUser?.fullName ?? roleLabel[role]
   return (
     <div className="border-t border-sidebar-border/70 p-3">
       <div className="flex items-center gap-3 rounded-xl bg-sidebar-accent/50 p-2.5">
-        <UserAvatar name={name} role={role} />
+        <UserAvatar name={name} role={currentUser?.role ?? role} src={currentUser?.profilePhoto} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{name}</p>
-          <p className="truncate text-xs text-muted-foreground">{roleLabel[role]} account</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {roleLabel[currentUser?.role ?? role]} account
+          </p>
         </div>
         <form action={signOut}>
           <Button type="submit" variant="ghost" size="icon-sm" aria-label="Sign out">
@@ -154,9 +164,6 @@ function SidebarFooter({ role }: { role: Role }) {
           </Button>
         </form>
       </div>
-      <p className="px-1 pt-2.5 text-[0.7rem] leading-relaxed text-muted-foreground">
-        Demo workspace — data lives in memory until the API is connected.
-      </p>
     </div>
   )
 }
@@ -168,13 +175,14 @@ export function DashboardShell({
   role: Role
   children: React.ReactNode
 }) {
-  const { currentUser } = useAppStore()
+  const currentUser = useAuthStore((s) => s.user)
   const [mobileOpen, setMobileOpen] = React.useState(false)
   const pathname = usePathname()
 
   React.useEffect(() => setMobileOpen(false), [pathname])
 
-  const displayName = currentUser?.name ?? roleLabel[role]
+  const effectiveRole = currentUser?.role ?? role
+  const displayName = currentUser?.fullName ?? roleLabel[effectiveRole]
 
   return (
     <div className="min-h-dvh bg-background">
@@ -187,7 +195,7 @@ export function DashboardShell({
 
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-sidebar-border/70 bg-sidebar lg:flex">
         <div className="flex h-16 items-center border-b border-sidebar-border/70 px-5">
-          <Brand href={dashboardHome(role)} />
+          <Brand href={dashboardHome(effectiveRole)} />
         </div>
         <SidebarNav role={role} />
         <SidebarFooter role={role} />
@@ -207,43 +215,43 @@ export function DashboardShell({
                   />
                 }
               >
-        <MenuIcon />
-       </SheetTrigger>
-       <SheetContent side="left" className="w-72 gap-0 p-0">
-        <SheetTitle className="sr-only">Dashboard navigation</SheetTitle>
-        <SheetDescription className="sr-only">
-         Links to every section of your {roleLabel[role].toLowerCase()} dashboard.
-        </SheetDescription>
-        <div className="flex h-16 items-center border-b border-sidebar-border/70 bg-sidebar px-5">
-         <Brand href={dashboardHome(role)} />
-        </div>
-        <div className="flex h-[calc(100dvh-4rem)] flex-col bg-sidebar">
-         <SidebarNav role={role} />
-         <SidebarFooter role={role} />
-        </div>
-       </SheetContent>
-      </Sheet>
-      <Brand compact className="lg:hidden" href={dashboardHome(role)} />
-      <div className="hidden flex-col lg:flex">
-       <span className="text-[0.68rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-        {roleLabel[role]} dashboard
-       </span>
-       <span className="text-sm font-medium">Hello, {displayName.split(' ')[0]}</span>
-      </div>
-     </div>
+                <MenuIcon />
+              </SheetTrigger>
+              <SheetContent side="left" className="w-72 gap-0 p-0">
+                <SheetTitle className="sr-only">Dashboard navigation</SheetTitle>
+                <SheetDescription className="sr-only">
+                  Links to every section of your {roleLabel[role].toLowerCase()} dashboard.
+                </SheetDescription>
+                <div className="flex h-16 items-center border-b border-sidebar-border/70 bg-sidebar px-5">
+                  <Brand href={dashboardHome(effectiveRole)} />
+                </div>
+                <div className="flex h-[calc(100dvh-4rem)] flex-col bg-sidebar">
+                  <SidebarNav role={role} />
+                  <SidebarFooter role={role} />
+                </div>
+              </SheetContent>
+            </Sheet>
+            <Brand compact className="lg:hidden" href={dashboardHome(effectiveRole)} />
+            <div className="hidden flex-col lg:flex">
+              <span className="text-[0.68rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+                {roleLabel[role]} dashboard
+              </span>
+              <span className="text-sm font-medium">Hello, {displayName.split(' ')[0]}</span>
+            </div>
+          </div>
 
-     <div className="flex items-center gap-1">
-      {role === 'STUDENT' && (
-       <ButtonLink
-        variant="outline"
-        size="sm"
-        className="hidden rounded-xl sm:inline-flex"
-        href="/hostels"
-       >
-        <SearchIcon data-icon="inline-start" />
-        Find a seat
-       </ButtonLink>
-      )}
+          <div className="flex items-center gap-1">
+            {role === 'STUDENT' && (
+              <ButtonLink
+                variant="outline"
+                size="sm"
+                className="hidden rounded-xl sm:inline-flex"
+                href="/hostels"
+              >
+                <SearchIcon data-icon="inline-start" />
+                Find a seat
+              </ButtonLink>
+            )}
             <ThemeToggle />
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -251,12 +259,17 @@ export function DashboardShell({
                   <Button variant="ghost" className="h-10 gap-2 rounded-xl px-2 sm:px-2.5" aria-label="Account menu" />
                 }
               >
-                <UserAvatar name={displayName} role={role} className="size-7" />
+                <UserAvatar
+                  name={displayName}
+                  role={effectiveRole}
+                  src={currentUser?.profilePhoto}
+                  className="size-7"
+                />
                 <span className="hidden max-w-32 truncate text-sm font-medium sm:inline">
                   {displayName}
                 </span>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuContent align="end" className="w-60">
                 <DropdownMenuGroup>
                   <DropdownMenuLabel className="flex flex-col gap-0.5">
                     <span className="text-sm font-medium text-foreground">{displayName}</span>
@@ -265,39 +278,18 @@ export function DashboardShell({
                     </span>
                   </DropdownMenuLabel>
                 </DropdownMenuGroup>
-                {role === 'STUDENT' && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuGroup>
-                      <DropdownMenuItem render={<Link href="/dashboard/student/profile" />}>
-                        <UserRoundIcon />
-                        Edit profile
-                      </DropdownMenuItem>
-                      <DropdownMenuItem render={<Link href="/dashboard/student/bookings" />}>
-                        <CalendarCheckIcon />
-                        My bookings
-                      </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                  </>
-                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                  <DropdownMenuLabel>Demo · switch role</DropdownMenuLabel>
-                  {demoSwitchOptions.map((option) => {
-                    const Icon = option.icon
-                    const active = option.role === role
-                    return (
-                      <DropdownMenuItem
-                        key={option.role}
-                        disabled={active}
-                        onClick={() => switchDemoRole(option.role)}
-                      >
-                        <Icon />
-                        {roleLabel[option.role]} dashboard
-                        {active && <span className="ml-auto text-xs text-muted-foreground">current</span>}
-                      </DropdownMenuItem>
-                    )
-                  })}
+                  <DropdownMenuItem render={<Link href={profileHrefForRole(effectiveRole)} />}>
+                    <UserRoundIcon />
+                    Profile &amp; photo
+                  </DropdownMenuItem>
+                  {effectiveRole === 'STUDENT' && (
+                    <DropdownMenuItem render={<Link href="/dashboard/student/bookings" />}>
+                      <CalendarCheckIcon />
+                      My bookings
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
