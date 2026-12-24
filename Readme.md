@@ -4,13 +4,21 @@ Web application for **Thikana**, a full-stack student hostel discovery, live roo
 
 ## Live Links & Repositories
 
-| Resource | URL |
-| --- | --- |
-| **Live Frontend App** | https://hostel-booking-frontend-weld.vercel.app |
-| **Live Backend API** | https://hostel-booking-backend-7jme.onrender.com |
-| **Swagger API Docs** | https://hostel-booking-backend-7jme.onrender.com/api/v1/docs |
-| **Frontend GitHub Repo** | https://github.com/Rokon-Khan/hostel-booking-frontend.git |
-| **Backend GitHub Repo** | https://github.com/Rokon-Khan/hostel-booking-backend.git |
+| Resource                 | URL                                                          |
+| ------------------------ | ------------------------------------------------------------ |
+| **Live Frontend App**    | https://hostel-booking-frontend-weld.vercel.app              |
+| **Live Backend API**     | https://hostel-booking-backend-7jme.onrender.com             |
+| **Swagger API Docs**     | https://hostel-booking-backend-7jme.onrender.com/api/v1/docs |
+| **Frontend GitHub Repo** | https://github.com/Rokon-Khan/hostel-booking-frontend.git    |
+| **Backend GitHub Repo**  | https://github.com/Rokon-Khan/hostel-booking-backend.git     |
+
+## Demo Credentials
+
+| Role        | Email                 | Password       |
+| ----------- | --------------------- | -------------- |
+| **Admin**   | `rokonjust@gmail.com` | `Pass@135`     |
+| **Manager** | `farhana@thikana.app` | `Password@123` |
+| **Student** | `rokon454@gmail.com`  | `Pass@135`     |
 
 ---
 
@@ -41,15 +49,15 @@ Web application for **Thikana**, a full-stack student hostel discovery, live roo
 
 ## Tech Stack
 
-| Layer | Technology |
-| --- | --- |
-| **Framework** | Next.js 16.4.6 (App Router, Turbopack, `proxy.ts`) |
-| **UI & Language** | React 19, TypeScript 5.7 |
+| Layer                    | Technology                                                  |
+| ------------------------ | ----------------------------------------------------------- |
+| **Framework**            | Next.js 16.4.6 (App Router, Turbopack, `proxy.ts`)          |
+| **UI & Language**        | React 19, TypeScript 5.7                                    |
 | **Styling & Components** | Tailwind CSS v4, shadcn/ui (`@base-ui/react`), Lucide Icons |
-| **State & Validation** | Zustand 5, Zod 4 |
-| **Charts, OTP & Toasts** | Recharts 3, `input-otp`, Sonner 2 |
-| **Auth Utilities** | `jwt-decode`, `httpOnly` cookie session management |
-| **Analytics & Tooling** | `@vercel/analytics`, `pnpm` |
+| **State & Validation**   | Zustand 5, Zod 4                                            |
+| **Charts, OTP & Toasts** | Recharts 3, `input-otp`, Sonner 2                           |
+| **Auth Utilities**       | `jwt-decode`, `httpOnly` cookie session management          |
+| **Analytics & Tooling**  | `@vercel/analytics`, `pnpm`                                 |
 
 ---
 
@@ -135,9 +143,9 @@ Open `http://localhost:3000` in your browser.
 
 ## Scripts
 
-| Script | Purpose |
-| --- | --- |
-| `pnpm dev` | Start Next.js development server |
-| `pnpm build` | Build production bundle |
-| `pnpm start` | Start production server |
-| `pnpm exec tsc --noEmit` | Run TypeScript type checking |
+| Script                   | Purpose                          |
+| ------------------------ | -------------------------------- |
+| `pnpm dev`               | Start Next.js development server |
+| `pnpm build`             | Build production bundle          |
+| `pnpm start`             | Start production server          |
+| `pnpm exec tsc --noEmit` | Run TypeScript type checking     |
