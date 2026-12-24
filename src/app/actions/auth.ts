@@ -60,12 +60,14 @@ export async function registerStudent(
 ): Promise<AuthFormState> {
   const fullName = stringValue(formData, 'fullName') || stringValue(formData, 'name')
   const email = stringValue(formData, 'email').toLowerCase()
+  const gender = stringValue(formData, 'gender')
   const password = String(formData.get('password') ?? '')
   const confirmPassword = String(formData.get('confirmPassword') ?? '')
 
   const parsed = registerSchema.safeParse({
     fullName,
     email,
+    gender,
     password,
     confirmPassword,
   })
@@ -81,6 +83,7 @@ export async function registerStudent(
   const res = await registerStudentAccount({
     fullName: parsed.data.fullName,
     email: parsed.data.email,
+    gender: parsed.data.gender,
     password: parsed.data.password,
   })
 

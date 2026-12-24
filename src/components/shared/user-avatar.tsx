@@ -20,15 +20,50 @@ export function UserAvatar({
   src?: string | null
   className?: string
 }) {
-  const validSrc =
-    src && (src.startsWith('https://') || src.startsWith('http://')) && !src.includes('example.jpg')
+  const isLocalPreview =
+    Boolean(src) &&
+    (src!.startsWith('blob:') || src!.startsWith('data:image/'))
+  const validRemoteSrc =
+    src &&
+    (src.startsWith('https://') || src.startsWith('http://')) &&
+    !src.includes('example.jpg')
       ? src
       : undefined
 
+  if (isLocalPreview && src) {
+    return (
+      <div
+        className={cn(
+          'relative flex size-9 shrink-0 overflow-hidden rounded-[22%] border border-border bg-muted select-none',
+          className,
+        )}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt={name} className="size-full object-cover" />
+      </div>
+    )
+  }
+
   return (
-    <Avatar className={cn('size-9', className)}>
-      {validSrc && <AvatarImage src={validSrc} alt={name} className="object-cover" />}
-      <AvatarFallback className={cn('font-display text-sm font-semibold', roleTint[role])}>
+    <Avatar
+      className={cn(
+        'size-9 rounded-[22%] after:rounded-[22%]',
+        className,
+      )}
+    >
+      {validRemoteSrc && (
+        <AvatarImage
+          src={validRemoteSrc}
+          alt={name}
+          className="rounded-[22%] object-cover"
+        />
+      )}
+      <AvatarFallback
+        className={cn(
+          'rounded-[22%] font-display text-sm font-semibold',
+          roleTint[role],
+        )}
+      >
         {initials(name)}
       </AvatarFallback>
     </Avatar>

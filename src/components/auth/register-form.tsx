@@ -1,5 +1,6 @@
 'use client'
 
+import * as React from 'react'
 import Link from 'next/link'
 import { useActionState } from 'react'
 import { InfoIcon, ShieldAlertIcon } from 'lucide-react'
@@ -11,11 +12,13 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Spinner } from '@/components/ui/spinner'
+import { cn } from '@/lib/utils'
 
 const initialState: AuthFormState = {}
 
 export function RegisterForm() {
   const [state, formAction, pending] = useActionState(registerStudent, initialState)
+  const [gender, setGender] = React.useState<'MALE' | 'FEMALE' | ''>('')
   const fieldErrors = state.fieldErrors ?? {}
 
   return (
@@ -64,6 +67,44 @@ export function RegisterForm() {
               className="h-11 rounded-xl"
             />
             <FieldError>{fieldErrors.email}</FieldError>
+          </Field>
+          <Field data-invalid={!!fieldErrors.gender || undefined}>
+            <FieldLabel>Gender</FieldLabel>
+            <input type="hidden" name="gender" value={gender} />
+            <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Select gender">
+              {(
+                [
+                  { value: 'MALE', label: 'Male', hint: 'Boys hostels' },
+                  { value: 'FEMALE', label: 'Female', hint: 'Girls hostels' },
+                ] as const
+              ).map((option) => {
+                const selected = gender === option.value
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setGender(option.value)}
+                    className={cn(
+                      'flex h-11 items-center justify-between rounded-xl border px-3.5 text-sm font-medium transition-colors',
+                      selected
+                        ? 'border-primary bg-primary/8 text-primary ring-1 ring-primary'
+                        : 'border-border bg-background text-foreground hover:border-primary/40 hover:bg-muted/50',
+                    )}
+                  >
+                    <span>{option.label}</span>
+                    <span className="text-[0.7rem] font-normal text-muted-foreground">
+                      {option.hint}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+            <FieldDescription>
+              Required so we match you with eligible hostels only.
+            </FieldDescription>
+            <FieldError>{fieldErrors.gender}</FieldError>
           </Field>
           <Field data-invalid={!!fieldErrors.password || undefined}>
             <FieldLabel htmlFor="register-password">Password</FieldLabel>

@@ -10,6 +10,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme}
+      richColors
       className="toaster group"
       icons={{
         success: (
@@ -39,6 +40,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+          success:
+            "!bg-emerald-600 !text-white !border-emerald-700 dark:!bg-emerald-700 dark:!text-white dark:!border-emerald-600",
+          error:
+            "!bg-red-600 !text-white !border-red-700 dark:!bg-red-700 dark:!text-white dark:!border-red-600",
         },
       }}
       {...props}

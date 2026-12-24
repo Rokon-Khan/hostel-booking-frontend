@@ -53,6 +53,7 @@ export async function login(payload: {
 export async function registerStudentAccount(payload: {
   fullName: string
   email: string
+  gender: 'MALE' | 'FEMALE'
   password: string
 }): Promise<ApiResponse<User>> {
   return createPublicData<User>('/auth/registration', payload)
