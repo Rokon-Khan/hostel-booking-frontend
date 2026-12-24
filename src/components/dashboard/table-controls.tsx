@@ -11,6 +11,12 @@ import {
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+} from '@/components/ui/pagination'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { PaginationMeta } from '@/lib/types'
 
@@ -194,12 +200,30 @@ export function DashboardTableToolbar({
   )
 }
 
+function getPageNumbers(current: number, total: number): (number | 'ellipsis')[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1)
+  }
+  const pages: (number | 'ellipsis')[] = [1]
+  const start = Math.max(2, current - 1)
+  const end = Math.min(total - 1, current + 1)
+
+  if (start > 2) pages.push('ellipsis')
+  for (let i = start; i <= end; i += 1) pages.push(i)
+  if (end < total - 1) pages.push('ellipsis')
+  pages.push(total)
+  return pages
+}
+
 export function DashboardPagination({ meta }: { meta: PaginationMeta }) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
   if (meta.total === 0) return null
+
+  const totalPages = Math.max(1, meta.totalPages)
+  const pages = getPageNumbers(meta.page, totalPages)
 
   const goToPage = (page: number) => {
     const next = new URLSearchParams(searchParams.toString())
@@ -217,29 +241,57 @@ export function DashboardPagination({ meta }: { meta: PaginationMeta }) {
       <p className="text-xs text-muted-foreground">
         Showing {start}–{end} of {meta.total}
       </p>
-      <div className="flex items-center gap-1">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Previous page"
-          disabled={!meta.hasPrevPage}
-          onClick={() => goToPage(Math.max(1, meta.page - 1))}
-        >
-          <ChevronLeftIcon />
-        </Button>
-        <span className="px-2 text-sm tabular-nums">
-          {meta.page} / {meta.totalPages}
-        </span>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Next page"
-          disabled={!meta.hasNextPage}
-          onClick={() => goToPage(Math.min(meta.totalPages, meta.page + 1))}
-        >
-          <ChevronRightIcon />
-        </Button>
-      </div>
+      <Pagination className="mx-0 w-auto">
+        <PaginationContent className="gap-1">
+          <PaginationItem>
+            <Button
+              variant="ghost"
+              size="default"
+              disabled={meta.page <= 1}
+              onClick={() => goToPage(Math.max(1, meta.page - 1))}
+              className="rounded-lg pl-2 text-muted-foreground hover:text-foreground"
+            >
+              <ChevronLeftIcon data-icon="inline-start" />
+              <span className="hidden sm:inline">Previous</span>
+            </Button>
+          </PaginationItem>
+          {pages.map((entry, idx) =>
+            entry === 'ellipsis' ? (
+              <PaginationItem key={`ellipsis-${idx}`}>
+                <PaginationEllipsis />
+              </PaginationItem>
+            ) : (
+              <PaginationItem key={entry}>
+                <Button
+                  variant={entry === meta.page ? 'outline' : 'ghost'}
+                  size="icon"
+                  aria-current={entry === meta.page ? 'page' : undefined}
+                  onClick={() => goToPage(entry)}
+                  className={
+                    entry === meta.page
+                      ? 'rounded-lg border-border bg-background font-medium shadow-none'
+                      : 'rounded-lg font-normal text-foreground'
+                  }
+                >
+                  {entry}
+                </Button>
+              </PaginationItem>
+            ),
+          )}
+          <PaginationItem>
+            <Button
+              variant="ghost"
+              size="default"
+              disabled={meta.page >= totalPages}
+              onClick={() => goToPage(Math.min(totalPages, meta.page + 1))}
+              className="rounded-lg pr-2 text-foreground"
+            >
+              <span className="hidden sm:inline">Next</span>
+              <ChevronRightIcon data-icon="inline-end" />
+            </Button>
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
     </div>
   )
 }

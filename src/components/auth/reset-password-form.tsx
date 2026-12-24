@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp'
+import { PasswordInput } from '@/components/ui/password-input'
 import { Spinner } from '@/components/ui/spinner'
 import { confirmPasswordReset, resendOtp } from '@/service/authService/authService'
 
@@ -119,9 +120,8 @@ export function ResetPasswordForm() {
           </Field>
           <Field>
             <FieldLabel htmlFor="reset-new-password">New password</FieldLabel>
-            <Input
+            <PasswordInput
               id="reset-new-password"
-              type="password"
               required
               minLength={8}
               value={newPassword}
@@ -132,9 +132,8 @@ export function ResetPasswordForm() {
           </Field>
           <Field>
             <FieldLabel htmlFor="reset-confirm-password">Confirm new password</FieldLabel>
-            <Input
+            <PasswordInput
               id="reset-confirm-password"
-              type="password"
               required
               minLength={8}
               value={confirmPassword}

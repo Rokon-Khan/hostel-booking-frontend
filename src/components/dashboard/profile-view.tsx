@@ -12,6 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
@@ -374,30 +375,27 @@ export function ProfileView({ initialUser }: { initialUser: User }) {
             <FieldGroup className="mt-4 gap-3">
               <Field>
                 <FieldLabel htmlFor="current-password">Current password</FieldLabel>
-                <Input
+                <PasswordInput
                   id="current-password"
                   name="currentPassword"
-                  type="password"
                   autoComplete="current-password"
                   className="h-10 rounded-xl"
                 />
               </Field>
               <Field>
                 <FieldLabel htmlFor="new-password">New password</FieldLabel>
-                <Input
+                <PasswordInput
                   id="new-password"
                   name="newPassword"
-                  type="password"
                   autoComplete="new-password"
                   className="h-10 rounded-xl"
                 />
               </Field>
               <Field>
                 <FieldLabel htmlFor="confirm-password">Confirm new password</FieldLabel>
-                <Input
+                <PasswordInput
                   id="confirm-password"
                   name="confirmPassword"
-                  type="password"
                   autoComplete="new-password"
                   className="h-10 rounded-xl"
                 />

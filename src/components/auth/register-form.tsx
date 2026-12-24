@@ -9,6 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { Spinner } from '@/components/ui/spinner'
 
 const initialState: AuthFormState = {}
@@ -66,10 +67,9 @@ export function RegisterForm() {
           </Field>
           <Field data-invalid={!!fieldErrors.password || undefined}>
             <FieldLabel htmlFor="register-password">Password</FieldLabel>
-            <Input
+            <PasswordInput
               id="register-password"
               name="password"
-              type="password"
               autoComplete="new-password"
               placeholder="At least 8 characters"
               aria-invalid={!!fieldErrors.password || undefined}
@@ -80,10 +80,9 @@ export function RegisterForm() {
           </Field>
           <Field data-invalid={!!fieldErrors.confirmPassword || undefined}>
             <FieldLabel htmlFor="register-confirm">Confirm password</FieldLabel>
-            <Input
+            <PasswordInput
               id="register-confirm"
               name="confirmPassword"
-              type="password"
               autoComplete="new-password"
               placeholder="Repeat your password"
               aria-invalid={!!fieldErrors.confirmPassword || undefined}
